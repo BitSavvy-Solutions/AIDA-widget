@@ -1,32 +1,10 @@
 /* src/AidaWidget/hooks/useDragAndDrop.js */
 import { useState, useCallback, useRef } from 'react';
-
-// --- File Handling Utilities ---
-const IMAGE_FILE_PATTERN = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
-const TEXT_MIME_TYPES = /^text\//;
-const TEXT_EXTS = new Set([
-    '.md', '.json', '.yml', '.yaml', '.ini', '.log', '.env', '.py', '.js', '.jsx',
-    '.ts', '.tsx', '.html', '.css', '.scss', '.sh', '.bat', '.ps1', '.xml', '.csv',
-    '.java', '.c', '.cpp', '.h', '.cs', '.go', '.rb', '.php', '.sql', '.txt',
-    // iOS Development Files
-    '.swift', '.m', '.mm', '.pch',
-    '.xib', '.storyboard',
-    '.pbxproj', '.plist', '.entitlements', '.xcconfig',
-    '.strings', '.stringsdict',
-    '.podspec', '.podfile', '.lock', '.xcscheme'
-]);
-
-const isImageFile = (file) => file?.type.startsWith('image/') || (typeof file?.name === 'string' && IMAGE_FILE_PATTERN.test(file.name));
-const isPdfFile = (file) => file?.type === 'application/pdf' || (typeof file?.name === 'string' && /\.pdf$/i.test(file.name));
-
-const isKnownTextFile = (file) => {
-    if (!file || !file.name) return false;
-    if (TEXT_MIME_TYPES.test(file.type)) return true;
-    const extensionIndex = file.name.lastIndexOf('.');
-    if (extensionIndex === -1) return false;
-    const extension = file.name.slice(extensionIndex).toLowerCase();
-    return TEXT_EXTS.has(extension);
-};
+import {
+    isImageFile,
+    isPdfFile,
+    isKnownTextFile,
+} from '../utils/fileUtils';
 
 const eventContainsFiles = (event) => {
     const dt = event?.dataTransfer;

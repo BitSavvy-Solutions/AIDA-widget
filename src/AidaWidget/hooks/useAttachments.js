@@ -1,31 +1,7 @@
 /* src/AidaWidget/hooks/useAttachments.js */
 import { useState, useCallback } from 'react';
 import { SCRAPE_URL } from '../utils/apiConfig';
-
-const MAX_PDF_BYTES = 20 * 1024 * 1024; // matches backend MAX_PDF_SIZE_BYTES
-
-const TEXT_MIME_TYPES = /^text\//;
-// From AttachmentModal's file input `accept` attribute
-const TEXT_EXTS = new Set([
-    '.md', '.json', '.yml', '.yaml', '.ini', '.log', '.env', '.py', '.js', '.jsx',
-    '.ts', '.tsx', '.html', '.css', '.scss', '.sh', '.bat', '.ps1', '.xml', '.csv',
-    '.java', '.c', '.cpp', '.h', '.cs', '.go', '.rb', '.php', '.sql', '.txt',
-    // iOS Development Files
-    '.swift', '.m', '.mm', '.pch',
-    '.xib', '.storyboard',
-    '.pbxproj', '.plist', '.entitlements', '.xcconfig',
-    '.strings', '.stringsdict',
-    '.podspec', '.podfile', '.lock', '.xcscheme'
-]);
-
-const isKnownTextFile = (file) => {
-    if (!file || !file.name) return false;
-    if (TEXT_MIME_TYPES.test(file.type)) return true;
-    const extensionIndex = file.name.lastIndexOf('.');
-    if (extensionIndex === -1) return false;
-    const extension = file.name.slice(extensionIndex).toLowerCase();
-    return TEXT_EXTS.has(extension);
-};
+import { MAX_PDF_BYTES } from '../utils/fileUtils';
 
 /**
  * Hook to manage all types of attachments (images, text files, URLs)
