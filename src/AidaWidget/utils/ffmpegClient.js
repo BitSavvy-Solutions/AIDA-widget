@@ -1,16 +1,19 @@
 /* src/AidaWidget/utils/ffmpegClient.js */
-// Uses the @ffmpeg/ffmpeg 0.11 API (createFFmpeg / run / FS), the same
-// combination proven to work in the Vue application. 0.11 loads the core
-// via importScripts from a plain URL inside a classic worker, which avoids
-// all the 0.12 module-worker / blob-URL pitfalls.
-import { createFFmpeg, fetchFile } from '@ffmpeg/ffmpeg';
+// Loads the UMD builds of @ffmpeg/ffmpeg 0.12 from the CDN via a script
+// tag, exactly as the library's own CDN documentation prescribes. This
+// combination is deliberately chosen:
+//   - UMD worker chunk is self-contained, so a blob URL works, and it runs
+//     as a classic worker where importScripts exists (no module-worker
+//     mismatch, no bundler worker pipeline involvement).
+//   - @ffmpeg/core@0.12.6 UMD is the single-threaded build, so no
+//     SharedArrayBuffer and no COOP/COEP headers are needed on host pages
+//     we do not control.
 
-// Single-threaded core: runs without SharedArrayBuffer, so no COOP/COEP
-// headers are needed on host pages we don't control. If you ever want the
-// multithreaded core, switch to
-// https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js
-// and require cross-origin isolation on the host page.
-const CORE_PATH = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.11.0/dist/ffmpeg-core.js';
+// Pinned CDN builds. The worker chunk name (814.ffmpeg.js) is specific to
+// @ffmpeg/ffmpeg 0.12.10; keep versions in sync if you bump them.
+const FFMPEG_UMD_URL = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/ffmpeg.js';
+const WORKER_URL = 'https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/umd/814.ffmpeg.js';
+const CORE_BASE = 'https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm';
 // How long the WASM instance stays in memory after the last job finishes.
 // Loading requires a multi-MB download, so keep it briefly in case the user
 // drops another video. Set to 0 to release it immediately after each batch.
@@ -18,10 +21,35 @@ const UNLOAD_GRACE_MS = 60_000;
 
 let instance = null;
 let loadingPromise = null;
-let activeJob = null;
+let activeJobSignal = null;
 let pendingJobs = 0;
 let unloadTimer = null;
 let queue = Promise.resolve();
+
+const loadScript = (src) => new Promise((resolve, reject) => {
+    const existing = document.querySelector(`script[src="${src}"]`);
+    if (existing) {
+        existing.addEventListener('load', () => resolve(), { once: true });
+        existing.addEventListener('error', () => reject(new Error(`Failed to load ${src}`)), { once: true });
+        if (window.FFmpegWASM) resolve();
+        return;
+    }
+    const script = document.createElement('script');
+    script.src = src;
+    script.onload = () => resolve();
+    script.onerror = () => reject(new Error(`Failed to load ${src}`));
+    document.head.appendChild(script);
+});
+
+// Minimal local equivalent of @ffmpeg/util's toBlobURL: fetches a CDN asset
+// and re-serves it from a blob URL so the worker never makes cross-origin
+// requests itself.
+const toBlobURL = async (url, mimeType) => {
+    const response = await fetch(url);
+    if (!response.ok) throw new Error(`Failed to fetch ${url} (HTTP ${response.status})`);
+    const buffer = await response.arrayBuffer();
+    return URL.createObjectURL(new Blob([buffer], { type: mimeType }));
+};
 
 const clearUnloadTimer = () => {
     if (unloadTimer) { clearTimeout(unloadTimer); unloadTimer = null; }
@@ -30,7 +58,7 @@ const clearUnloadTimer = () => {
 const terminate = () => {
     clearUnloadTimer();
     if (instance) {
-        try { instance.exit(); } catch { /* already gone */ }
+        try { instance.terminate(); } catch { /* worker already gone */ }
         instance = null;
         loadingPromise = null;
     }
@@ -46,14 +74,23 @@ const ensureLoaded = async () => {
     if (instance) return instance;
     if (!loadingPromise) {
         loadingPromise = (async () => {
-            const ffmpeg = createFFmpeg({
-                log: true,
-                corePath: CORE_PATH,
-                // 0.11 logs through setLogger; route messages to the console
-                // with a prefix so a stalled load is diagnosable.
-                logger: ({ message }) => console.debug('[ffmpeg]', message),
+            await loadScript(FFMPEG_UMD_URL);
+            const FFmpegClass = window.FFmpegWASM?.FFmpeg;
+            if (!FFmpegClass) {
+                throw new Error('FFmpeg UMD script loaded but FFmpegWASM.FFmpeg is missing.');
+            }
+
+            const ffmpeg = new FFmpegClass();
+
+            // Pipe the worker's internal log into the console so a stalled
+            // load or conversion is diagnosable instead of silently hanging.
+            ffmpeg.on('log', ({ message }) => console.debug('[ffmpeg]', message));
+
+            await ffmpeg.load({
+                classWorkerURL: await toBlobURL(WORKER_URL, 'text/javascript'),
+                coreURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.js`, 'text/javascript'),
+                wasmURL: await toBlobURL(`${CORE_BASE}/ffmpeg-core.wasm`, 'application/wasm'),
             });
-            await ffmpeg.load();
             return ffmpeg;
         })();
     }
@@ -87,44 +124,52 @@ const runJob = async ({ file, signal, onFfmpegLoaded, onProgress }) => {
     const inputName = `${stem}${getExtension(file.name)}`;
     const outputName = `${stem}.mp3`;
 
-    // 0.11 has one global progress callback per instance. Jobs are
-    // serialized on the queue, so the active job owns the callback.
-    activeJob = { onProgress };
-    ffmpeg.setProgress(({ ratio }) => {
-        if (activeJob?.onProgress && typeof ratio === 'number' && Number.isFinite(ratio)) {
-            activeJob.onProgress(Math.max(0, Math.min(100, Math.round(ratio * 100))));
+    const onProgressEvent = ({ progress }) => {
+        if (typeof progress === 'number' && Number.isFinite(progress)) {
+            onProgress?.(Math.max(0, Math.min(100, Math.round(progress * 100))));
         }
-    });
-
-    // Aborting the job that is currently executing must kill the WASM
-    // runtime; 0.11 has no per-run cancellation. Aborting a job that is
-    // still queued is handled by the signal checks when its turn comes.
-    const onAbort = () => {
-        if (activeJob && signal === activeJob.signal) terminate();
     };
+    ffmpeg.on('progress', onProgressEvent);
+
+    // Aborting the job that is currently executing must kill the worker.
+    // Aborting a job that is still queued is handled by the checks above.
+    const onAbort = () => { if (activeJobSignal === signal) terminate(); };
     signal?.addEventListener('abort', onAbort);
 
     try {
-        ffmpeg.FS('writeFile', inputName, await fetchFile(file));
+        const fileData = new Uint8Array(await file.arrayBuffer());
+        await ffmpeg.writeFile(inputName, fileData);
 
         // 16 kHz mono mp3: plenty for speech transcription, encodes quickly,
         // and keeps the upload to the transcription endpoint small.
-        await ffmpeg.run('-i', inputName, '-vn', '-ac', '1', '-ar', '16000', '-b:a', '48k', outputName);
+        const exitCode = await ffmpeg.exec([
+            '-i', inputName,
+            '-vn',
+            '-ac', '1',
+            '-ar', '16000',
+            '-b:a', '48k',
+            outputName,
+        ]);
 
-        const data = ffmpeg.FS('readFile', outputName);
+        // 0.12 resolves with a return code instead of throwing on failure.
+        if (exitCode !== 0) {
+            throw new Error(`FFmpeg exited with code ${exitCode}. The file may be corrupt or use an unsupported codec.`);
+        }
+
+        const data = await ffmpeg.readFile(outputName);
         const baseName = (file.name || 'recording').replace(/\.[^.]+$/, '');
         return { blob: new Blob([data.buffer], { type: 'audio/mpeg' }), name: `${baseName}.mp3` };
     } catch (err) {
-        // A terminated runtime rejects with a generic error; normalize it so
+        // A terminated worker rejects with a generic error; normalize it so
         // callers see a clean AbortError.
         if (!instance) throw new DOMException('Aborted', 'AbortError');
         console.error('[ffmpeg] Conversion failed:', err);
         throw err;
     } finally {
-        activeJob = null;
         signal?.removeEventListener('abort', onAbort);
-        try { ffmpeg.FS('unlink', inputName); } catch { /* ignore */ }
-        try { ffmpeg.FS('unlink', outputName); } catch { /* ignore */ }
+        try { ffmpeg.off('progress', onProgressEvent); } catch { /* ignore */ }
+        try { await ffmpeg.deleteFile(inputName); } catch { /* ignore */ }
+        try { await ffmpeg.deleteFile(outputName); } catch { /* ignore */ }
     }
 };
 
@@ -137,7 +182,10 @@ export const convertVideoToAudio = (job) => {
     clearUnloadTimer();
     pendingJobs += 1;
 
-    const attempt = () => runJob({ ...job, signal: job.signal });
+    const attempt = () => {
+        activeJobSignal = job.signal ?? null;
+        return runJob(job).finally(() => { activeJobSignal = null; });
+    };
 
     const result = queue.then(attempt, attempt);
     queue = result.then(() => {}, () => {});
