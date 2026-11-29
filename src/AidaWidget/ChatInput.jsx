@@ -99,10 +99,11 @@ const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
     );
 };
 
-// Video pill: reuses the capsule plumbing (span, portal, removal) but shows
-// conversion state instead of playback controls. The dot turns green once
-// FFmpeg is loaded, the icon rotates while converting, and the thin line
-// under the pill fills with progress.
+// Conversion pill: reuses the capsule plumbing (span, portal, removal) but
+// shows conversion state instead of playback controls. The dot turns green
+// once FFmpeg is loaded, the icon rotates while converting, and the thin
+// line under the pill fills with progress. Used for both video files and
+// audio files in formats the transcription endpoint does not accept.
 const VideoCapsule = ({ recording, onRemove, onRetry }) => {
     const { name, conversionStatus, conversionProgress, ffmpegLoaded, error } = recording;
     const isWorking = conversionStatus === 'loading-ffmpeg' || conversionStatus === 'converting';
@@ -328,7 +329,7 @@ const ChatInput = ({
     inputSelectionRef,
     isLoading,
     isTranscribing,
-    isConvertingVideo = false,
+    isConvertingMedia = false,
     isRecording,
     elapsedTime,
     siteLanguage,
@@ -360,8 +361,8 @@ const ChatInput = ({
     recordings,
     retryTranscription,
     removeRecording,
-    removeVideoRecording,
-    retryVideoConversion,
+    removeMediaRecording,
+    retryMediaConversion,
     isNearingTimeLimit,
     onAddImages,
     contextLimit,
@@ -951,15 +952,18 @@ const ChatInput = ({
     // Memoized so unrelated re-renders skip the per-recording DOM lookups.
     // capsuleRenderTick is what forces a recompute after the capsule span is
     // inserted into the contenteditable (see the effect above).
+    // Any recording that carries a conversionStatus (video, or audio in an
+    // unsupported format) renders the conversion pill; everything else
+    // renders the normal audio pill.
     const recordingPortals = useMemo(() => recordings.map(rec => {
         const el = document.getElementById(`capsule-${rec.id}`);
         if (!el) return null;
-        if (rec.type === 'video') {
+        if (rec.conversionStatus) {
             return createPortal(
                 <VideoCapsule
                     recording={rec}
-                    onRemove={() => removeVideoRecording(rec.id)}
-                    onRetry={() => retryVideoConversion(rec.id)}
+                    onRemove={() => removeMediaRecording(rec.id)}
+                    onRetry={() => retryMediaConversion(rec.id)}
                 />,
                 el
             );
@@ -978,7 +982,7 @@ const ChatInput = ({
             />,
             el
         );
-    }), [recordings, retryTranscription, removeRecording, removeVideoRecording, retryVideoConversion, capsuleRenderTick]);
+    }), [recordings, retryTranscription, removeRecording, removeMediaRecording, retryMediaConversion, capsuleRenderTick]);
 
     const getMessageText = () => {
         const div = inputRef.current;
@@ -1081,7 +1085,7 @@ const ChatInput = ({
                 </button>
             );
         }
-        const isDisabled = isRecording || isTranscribing || isConvertingVideo;
+        const isDisabled = isRecording || isTranscribing || isConvertingMedia;
         return (
             <button
                 type="button"

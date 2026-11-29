@@ -174,11 +174,11 @@ const runJob = async ({ file, signal, onFfmpegLoaded, onProgress }) => {
 };
 
 /**
- * Converts a video File into an mp3 Blob entirely on-device.
+ * Converts a video or audio File into an mp3 Blob entirely on-device.
  * Jobs are serialized onto a single FFmpeg instance. Resolves with
  * { blob, name }. Rejects with AbortError when cancelled.
  */
-export const convertVideoToAudio = (job) => {
+export const convertToAudio = (job) => {
     clearUnloadTimer();
     pendingJobs += 1;
 

@@ -5,6 +5,7 @@ import {
     isPdfFile,
     isKnownTextFile,
     isVideoFile,
+    isAudioFile,
 } from '../utils/fileUtils';
 
 const eventContainsFiles = (event) => {
@@ -69,6 +70,7 @@ const readDirectory = (entry) => {
  * @param {Function} config.addTextAttachment - Handler to add a single text file.
  * @param {Function} config.addFolderAttachments - Handler to add multiple files from a folder structure.
  * @param {Function} config.onVideoFiles - Handler to process dropped video files.
+ * @param {Function} config.onAudioFiles - Handler to process dropped audio files.
  * @param {boolean} config.isEnabled - Feature flag to enable/disable the hook.
  * @returns {object} An object containing the drag state and props for the drop zone.
  */
@@ -78,6 +80,7 @@ export const useDragAndDrop = ({
     addTextAttachment,
     addFolderAttachments,
     onVideoFiles,
+    onAudioFiles,
     isEnabled
 }) => {
     const [isDragOverWidget, setIsDragOverWidget] = useState(false);
@@ -137,33 +140,48 @@ export const useDragAndDrop = ({
             const imageFiles = [];
             const pdfFiles = [];
             const videoFiles = [];
+            const audioFiles = [];
             const textFilesFromFolders = [];
             const individualTextFiles = [];
 
+            // Audio mime type wins over the video check so audio in a .webm
+            // container is not misclassified as video.
+            const classify = (file) => {
+                if (isImageFile(file)) return 'image';
+                if (isPdfFile(file)) return 'pdf';
+                if (file.type?.startsWith('audio/') || (isAudioFile(file) && !isVideoFile(file))) return 'audio';
+                if (isVideoFile(file)) return 'video';
+                if (isKnownTextFile(file)) return 'text';
+                return null;
+            };
+
             for (const item of allItems) {
-                // Case 1: Item is a wrapper object from a directory scan
-                if (item.file && item.path) {
-                    if (isImageFile(item.file)) {
-                        imageFiles.push(item.file);
-                    } else if (isPdfFile(item.file)) {
-                        pdfFiles.push(item.file);
-                    } else if (isVideoFile(item.file)) {
-                        videoFiles.push(item.file);
-                    } else if (isKnownTextFile(item.file)) {
-                        textFilesFromFolders.push(item);
-                    }
-                }
-                // Case 2: Item is a standard File object from a single file drop
-                else if (item instanceof File) {
-                    if (isImageFile(item)) {
-                        imageFiles.push(item);
-                    } else if (isPdfFile(item)) {
-                        pdfFiles.push(item);
-                    } else if (isVideoFile(item)) {
-                        videoFiles.push(item);
-                    } else if (isKnownTextFile(item)) {
-                        individualTextFiles.push(item);
-                    }
+                const isWrapped = Boolean(item.file && item.path);
+                const file = isWrapped ? item.file : item;
+
+                if (!(file instanceof File)) continue;
+
+                switch (classify(file)) {
+                    case 'image':
+                        imageFiles.push(file);
+                        break;
+                    case 'pdf':
+                        pdfFiles.push(file);
+                        break;
+                    case 'audio':
+                        // Audio from inside a dropped folder is not a
+                        // transcription source; skip it like other media.
+                        if (!isWrapped) audioFiles.push(file);
+                        break;
+                    case 'video':
+                        videoFiles.push(file);
+                        break;
+                    case 'text':
+                        if (isWrapped) textFilesFromFolders.push(item);
+                        else individualTextFiles.push(file);
+                        break;
+                    default:
+                        break;
                 }
             }
 
@@ -182,12 +200,15 @@ export const useDragAndDrop = ({
             if (videoFiles.length > 0 && onVideoFiles) {
                 onVideoFiles(videoFiles);
             }
+            if (audioFiles.length > 0 && onAudioFiles) {
+                onAudioFiles(audioFiles);
+            }
         } catch (error) {
             console.error("Error processing dropped files:", error);
             alert("An error occurred while trying to attach the dropped files. Please try again.");
         }
-    }, [isEnabled, addImageAttachments, addPdfAttachments, addTextAttachment, addFolderAttachments, onVideoFiles]);
-    
+    }, [isEnabled, addImageAttachments, addPdfAttachments, addTextAttachment, addFolderAttachments, onVideoFiles, onAudioFiles]);
+
     return {
         isDragOverWidget,
         dropZoneProps: {

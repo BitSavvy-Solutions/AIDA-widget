@@ -1,10 +1,11 @@
 /* src/AidaWidget/hooks/useVoiceInput.js */
 import { useState, useRef, useCallback, useEffect } from 'react';
-import { convertVideoToAudio, unloadFfmpeg } from '../utils/ffmpegClient';
+import { convertToAudio, unloadFfmpeg } from '../utils/ffmpegClient';
+import { isServerSupportedAudio } from '../utils/fileUtils';
 
 const MAX_RECORDING_SECONDS = 600;
 const WARNING_THRESHOLD_SECONDS = 540;
-const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
+const MAX_MEDIA_BYTES = 250 * 1024 * 1024;
 
 // Transcribes (or translates) an audio blob fully on-device via the Prompt API.
 // The blob is decoded to an AudioBuffer, which is the accepted audio value type.
@@ -76,7 +77,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
     const autoStopTimerRef = useRef(null);
     const elapsedTimeRef = useRef(0);
     const abortControllersRef = useRef({});
-    const videoAbortControllersRef = useRef({});
+    const mediaAbortControllersRef = useRef({});
 
     const transcribeAudioBlob = useCallback(async (id, audioBlob, fileName = 'recording.webm') => {
         if (audioBlob.size === 0) return;
@@ -154,15 +155,18 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
         }
     }, [transcriptionUrl, selectedAudioModel]);
 
-    const startVideoConversion = useCallback(async (id, file) => {
+    // Shared conversion pipeline for any dropped media file (video or
+    // unsupported audio). Converts to 16 kHz mono mp3 on-device, then swaps
+    // the conversion pill for a regular audio pill and transcribes.
+    const startMediaConversion = useCallback(async (id, file) => {
         const controller = new AbortController();
-        videoAbortControllersRef.current[id] = controller;
+        mediaAbortControllersRef.current[id] = controller;
 
         const patch = (fields) => setRecordings(prev =>
             prev.map(r => (r.id === id ? { ...r, ...fields } : r)));
 
         try {
-            const { blob, name } = await convertVideoToAudio({
+            const { blob, name } = await convertToAudio({
                 file,
                 signal: controller.signal,
                 onFfmpegLoaded: () => patch({ ffmpegLoaded: true, conversionStatus: 'converting' }),
@@ -170,15 +174,15 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             });
 
             if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
-            if (blob.size === 0) throw new Error('No audio track found in this video.');
+            if (blob.size === 0) throw new Error('No audio track found in this file.');
 
-            // Swap the video pill for a regular audio pill, in place.
+            // Swap the conversion pill for a regular audio pill, in place.
             const audioId = `rec-${Date.now()}`;
             const audioUrl = URL.createObjectURL(blob);
             const duration = await probeAudioDuration(audioUrl);
 
-            // Reuse the capsule span the video pill already lives in, so the
-            // audio pill appears exactly where the video pill was.
+            // Reuse the capsule span the pill already lives in, so the audio
+            // pill appears exactly where the previous pill was.
             const span = document.getElementById(`capsule-${id}`);
             if (span) span.id = `capsule-${audioId}`;
 
@@ -198,13 +202,13 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
                 patch({ conversionStatus: 'error', error: err?.message || 'Conversion failed.' });
             }
         } finally {
-            delete videoAbortControllersRef.current[id];
+            delete mediaAbortControllersRef.current[id];
         }
     }, [transcribeAudioBlob]);
 
     const addVideoFile = useCallback((file) => {
-        if (file.size > MAX_VIDEO_BYTES) {
-            alert(`"${file.name}" is too large to convert in the browser (limit ${Math.round(MAX_VIDEO_BYTES / (1024 * 1024))} MB).`);
+        if (file.size > MAX_MEDIA_BYTES) {
+            alert(`"${file.name}" is too large to convert in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
             return;
         }
         const id = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -212,7 +216,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             id,
             type: 'video',
             blob: file,
-            url: null, // the video pill never plays; the converted audio gets its own URL
+            url: null,
             name: file.name,
             duration: null,
             transcription: '',
@@ -222,22 +226,72 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             conversionProgress: 0,
             ffmpegLoaded: false,
         }]);
-        startVideoConversion(id, file);
-    }, [startVideoConversion]);
+        startMediaConversion(id, file);
+    }, [startMediaConversion]);
 
-    const removeVideoRecording = useCallback((id) => {
-        videoAbortControllersRef.current[id]?.abort();
+    /**
+     * Dropped audio file. Server-supported formats behave exactly like a
+     * microphone recording: pill in the input, straight to transcription.
+     * Anything else is converted to mp3 on-device first, reusing the video
+     * conversion pipeline (the confirm dialog in AidaWidget gates the
+     * one-time FFmpeg download).
+     */
+    const addAudioFile = useCallback((file) => {
+        if (file.size > MAX_MEDIA_BYTES) {
+            alert(`"${file.name}" is too large to process in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
+            return;
+        }
+
+        if (isServerSupportedAudio(file)) {
+            const id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const url = URL.createObjectURL(file);
+            probeAudioDuration(url).then((duration) => {
+                setRecordings(prev => [...prev, {
+                    id,
+                    blob: file,
+                    url,
+                    name: file.name,
+                    duration,
+                    transcription: '',
+                    isTranscribing: false,
+                    error: null,
+                }]);
+                transcribeAudioBlob(id, file, file.name);
+            });
+            return;
+        }
+
+        const id = `aud-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setRecordings(prev => [...prev, {
+            id,
+            type: 'audio',
+            blob: file,
+            url: null,
+            name: file.name,
+            duration: null,
+            transcription: '',
+            isTranscribing: false,
+            error: null,
+            conversionStatus: 'loading-ffmpeg',
+            conversionProgress: 0,
+            ffmpegLoaded: false,
+        }]);
+        startMediaConversion(id, file);
+    }, [startMediaConversion, transcribeAudioBlob]);
+
+    const removeMediaRecording = useCallback((id) => {
+        mediaAbortControllersRef.current[id]?.abort();
         setRecordings(prev => prev.filter(r => r.id !== id));
         removeCapsuleSpan(id);
     }, []);
 
-    const retryVideoConversion = useCallback((id) => {
-        setRecordings(prev => prev.map(r => (r.id === id && r.type === 'video')
+    const retryMediaConversion = useCallback((id) => {
+        setRecordings(prev => prev.map(r => (r.id === id && r.conversionStatus)
             ? { ...r, conversionStatus: 'loading-ffmpeg', conversionProgress: 0, ffmpegLoaded: false, error: null }
             : r));
         const rec = recordings.find(r => r.id === id);
-        if (rec?.type === 'video') startVideoConversion(id, rec.blob);
-    }, [recordings, startVideoConversion]);
+        if (rec?.conversionStatus) startMediaConversion(id, rec.blob);
+    }, [recordings, startMediaConversion]);
 
     const stopRecording = useCallback(() => {
         if (mediaRecorderRef.current?.state === "recording") {
@@ -331,12 +385,12 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             streamRef.current.getTracks().forEach(track => track.stop());
         }
         Object.values(abortControllersRef.current).forEach(c => c.abort());
-        Object.values(videoAbortControllersRef.current).forEach(c => c.abort());
+        Object.values(mediaAbortControllersRef.current).forEach(c => c.abort());
         unloadFfmpeg();
     }, []);
 
-    const isConvertingVideo = recordings.some(r =>
-        r.type === 'video' && (r.conversionStatus === 'loading-ffmpeg' || r.conversionStatus === 'converting'));
+    const isConvertingMedia = recordings.some(r =>
+        r.conversionStatus === 'loading-ffmpeg' || r.conversionStatus === 'converting');
 
     return {
         isRecording,
@@ -349,8 +403,9 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
         removeRecording,
         isNearingTimeLimit,
         addVideoFile,
-        removeVideoRecording,
-        retryVideoConversion,
-        isConvertingVideo,
+        addAudioFile,
+        removeMediaRecording,
+        retryMediaConversion,
+        isConvertingMedia,
     };
 };

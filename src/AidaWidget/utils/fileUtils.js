@@ -6,6 +6,8 @@ export const IMAGE_FILE_PATTERN = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
 export const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|ts|flv|wmv)$/i;
 
+export const AUDIO_FILE_PATTERN = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|wma|aif|aiff|amr|caf|webm)$/i;
+
 export const TEXT_MIME_TYPES = /^text\//;
 
 export const TEXT_EXTENSIONS = [
@@ -32,6 +34,24 @@ export const isPdfFile = (file) =>
 
 export const isVideoFile = (file) =>
   Boolean(file) && (file.type?.startsWith('video/') || VIDEO_FILE_PATTERN.test(file.name || ''));
+
+export const isAudioFile = (file) =>
+  Boolean(file) && (file.type?.startsWith('audio/') || AUDIO_FILE_PATTERN.test(file.name || ''));
+
+/**
+ * Formats the transcription endpoint accepts as-is. Anything else that is
+ * still an audio file (iOS voice memo AAC, OGG, FLAC, ...) is converted
+ * to mp3 on-device with FFmpeg before it is uploaded.
+ */
+export const SERVER_AUDIO_EXTENSIONS = new Set([
+  '.mp3', '.wav', '.m4a', '.mpeg', '.mpga', '.mp4', '.webm',
+]);
+
+export const isServerSupportedAudio = (file) => {
+  if (!file) return false;
+  const match = /\.([A-Za-z0-9]{1,5})$/.exec(file.name || '');
+  return SERVER_AUDIO_EXTENSIONS.has(match ? match[0].toLowerCase() : '');
+};
 
 export const isKnownTextFile = (file) => {
   if (!file || !file.name) return false;
