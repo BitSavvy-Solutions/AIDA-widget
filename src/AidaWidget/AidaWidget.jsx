@@ -15,7 +15,7 @@ import { useInfoSlides } from './headerInfo/useInfoSlides';
 import { useCredits } from './headerInfo/useCredits';
 import AttachmentMismatchModal from './AttachmentMismatchModal';
 import { findUnsupportedAttachments, findUnsupportedAttachmentsInHistory, getUnsupportedAttachmentTypes } from './utils/modelCapabilities';
-import { isVideoFile, isServerSupportedAudio } from './utils/fileUtils';
+import { isVideoFile, isAudioFile, isServerSupportedAudio } from './utils/fileUtils';
 import {
     useWidgetState,
     useModal,
@@ -37,6 +37,26 @@ import { getSupportedEfforts, getDefaultEffort, resolveEffort, buildReasoningCon
 
 // Memoized so the input subtree is skipped on every streaming token.
 const MemoizedChatInput = memo(ChatInput);
+
+// Audio mime type wins over the video check so audio in a .webm container is
+// not misclassified as video (same rule the drag-and-drop classifier uses).
+const isAudioLike = (file) =>
+    Boolean(file) && (file.type?.startsWith('audio/') || (isAudioFile(file) && !isVideoFile(file)));
+
+// Builds "4 video files" or "2 video files and 1 audio file" for the
+// conversion confirmation dialog.
+const describePendingMedia = (files) => {
+    let videos = 0;
+    let audios = 0;
+    for (const file of files) {
+        if (isAudioLike(file)) audios += 1;
+        else videos += 1;
+    }
+    const parts = [];
+    if (videos > 0) parts.push(`${videos} video file${videos === 1 ? '' : 's'}`);
+    if (audios > 0) parts.push(`${audios} audio file${audios === 1 ? '' : 's'}`);
+    return parts.join(' and ');
+};
 
 const DEFAULT_MODELS = [
     { value: 'nvidia/nemotron-3-ultra-550b-a55b:free', label: 'Nemotron 3 Ultra 550B (Free)', category: 'reasoning' },
@@ -457,29 +477,49 @@ const AidaWidget = (props) => {
         setPendingMediaFiles(null);
     }, [pendingMediaFiles, addVideoFile, addAudioFile]);
 
+    /**
+     * Shared entry point for the audio/video transcription flow, used by both
+     * drag-and-drop and the attachments modal. Server-supported audio goes
+     * straight into the transcription pipeline; videos and other audio
+     * formats are queued for the on-device conversion confirmation dialog.
+     */
+    const queueMediaForTranscription = useCallback((files) => {
+        if (!files || files.length === 0) return;
+        // Chromium local transcription decodes AAC/OGG/etc. natively, so no
+        // conversion is ever needed for those.
+        const chromeAudioSelected = selectedAudioModel?.value?.startsWith('chrome:');
+        const supported = [];
+        const needsConversion = [];
+        for (const file of files) {
+            if (isAudioLike(file)) {
+                if (chromeAudioSelected || isServerSupportedAudio(file)) supported.push(file);
+                else needsConversion.push(file);
+            } else if (isVideoFile(file)) {
+                needsConversion.push(file);
+            }
+        }
+        supported.forEach((file) => addAudioFile(file));
+        if (needsConversion.length > 0) {
+            setPendingMediaFiles((prev) => [...(prev || []), ...needsConversion]);
+        }
+    }, [selectedAudioModel, addAudioFile]);
+
+    // Attachments-modal entry point: close the modal first so the conversion
+    // dialog and the input capsules are visible, then queue the files exactly
+    // like a drop would.
+    const handleAddMediaFromModal = useCallback((files) => {
+        closeAttachmentModal();
+        queueMediaForTranscription(files);
+    }, [closeAttachmentModal, queueMediaForTranscription]);
+
     const { isDragOverWidget, dropZoneProps } = useDragAndDrop({
         isEnabled: attachmentsEnabled,
         addImageAttachments,
         addPdfAttachments,
         addTextAttachment,
         addFolderAttachments,
-        onVideoFiles: (files) => { if (files.length > 0) setPendingMediaFiles(files); },
-        onAudioFiles: (files) => {
-            if (files.length === 0) return;
-            // Chromium local transcription decodes AAC/OGG/etc. natively,
-            // so no conversion is ever needed for those.
-            const chromeAudioSelected = selectedAudioModel?.value?.startsWith('chrome:');
-            const supported = [];
-            const needsConversion = [];
-            for (const file of files) {
-                if (chromeAudioSelected || isServerSupportedAudio(file)) supported.push(file);
-                else needsConversion.push(file);
-            }
-            supported.forEach((file) => addAudioFile(file));
-            if (needsConversion.length > 0) {
-                setPendingMediaFiles((prev) => [...(prev || []), ...needsConversion]);
-            }
-        },
+        onVideoFiles: queueMediaForTranscription,
+        onAudioFiles: queueMediaForTranscription,
     });
 
     const requestFullscreen = useCallback(() => setIsFullscreen(true), [setIsFullscreen]);
@@ -1253,6 +1293,7 @@ const AidaWidget = (props) => {
                 onAddText={addTextAttachment}
                 onAddFolder={addFolderAttachments}
                 onAddUrl={addUrlAttachment}
+                onAddMedia={handleAddMediaFromModal}
                 onRemove={removeAttachment}
                 onClearAll={clearAttachments}
                 onImagePreview={setImagePreview}
@@ -1335,7 +1376,7 @@ const AidaWidget = (props) => {
                         <p className={`text-sm leading-relaxed mb-2 ${baseTheme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
                             {pendingMediaFiles.length === 1
                                 ? `"${pendingMediaFiles[0].name}" can't be transcribed directly. Convert it to a supported audio format on this device and transcribe it?`
-                                : `${pendingMediaFiles.length} files can't be transcribed directly. Convert them to a supported audio format on this device and transcribe them?`}
+                                : `${describePendingMedia(pendingMediaFiles)} can't be transcribed directly. Convert them to a supported audio format on this device and transcribe them?`}
                         </p>
                         <p className={`text-xs leading-relaxed ${baseTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
                             Conversion runs locally in your browser. A one-time ~30 MB converter is downloaded and freed after use.

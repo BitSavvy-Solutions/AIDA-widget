@@ -1,6 +1,6 @@
 /* src/AidaWidget/AttachmentModal.jsx */
 import React, { useRef, useState } from 'react';
-import { HiXMark, HiPhoto, HiDocumentText, HiDocument, HiGlobeAlt, HiArrowPath, HiOutlineFolder, HiOutlineComputerDesktop } from 'react-icons/hi2';
+import { HiXMark, HiPhoto, HiDocumentText, HiDocument, HiGlobeAlt, HiArrowPath, HiOutlineFolder, HiOutlineComputerDesktop, HiOutlineVideoCamera } from 'react-icons/hi2';
 import { getTextFileAccept } from './utils/fileUtils';
 import AttachmentItem from './AttachmentItem';
 import AttachmentPreview from './AttachmentPreview';
@@ -14,6 +14,7 @@ const AttachmentModal = ({
     onAddText,
     onAddFolder,
     onAddUrl,
+    onAddMedia, // audio/video files routed into the transcription flow
     onReadPage,
     isReadingPage,
     onRemove,
@@ -26,6 +27,7 @@ const AttachmentModal = ({
     const pdfInputRef = useRef(null);
     const textInputRef = useRef(null);
     const folderInputRef = useRef(null);
+    const mediaInputRef = useRef(null);
     const [urlInput, setUrlInput] = useState('');
     const [activeTab, setActiveTab] = useState('all');
     const [previewingAttachment, setPreviewingAttachment] = useState(null);
@@ -181,8 +183,24 @@ const AttachmentModal = ({
                                     }}
                                 />
 
+                                {/* Audio/video for the transcription flow. The parent
+                                    closes this modal before queuing the files so the
+                                    conversion dialog and input capsules are visible. */}
+                                <input
+                                    ref={mediaInputRef}
+                                    type="file"
+                                    accept="audio/*,video/*"
+                                    multiple
+                                    className="hidden"
+                                    onChange={(e) => {
+                                        const files = Array.from(e.target.files || []);
+                                        if (files.length > 0 && onAddMedia) onAddMedia(files);
+                                        e.target.value = '';
+                                    }}
+                                />
+
                                 {/* Action buttons */}
-                                <div className="grid grid-cols-4 gap-3">
+                                <div className="grid grid-cols-3 gap-3">
                                     <button type="button" onClick={() => imageInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add Images">
                                         <HiPhoto className="w-6 h-6" />
                                         <span className="text-xs font-medium">Images</span>
@@ -199,6 +217,13 @@ const AttachmentModal = ({
                                         <HiOutlineFolder className="w-6 h-6" />
                                         <span className="text-xs font-medium">Folder</span>
                                     </button>
+
+                                    {onAddMedia && (
+                                        <button type="button" onClick={() => mediaInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add audio or video for transcription">
+                                            <HiOutlineVideoCamera className="w-6 h-6" />
+                                            <span className="text-xs font-medium">Audio/Video</span>
+                                        </button>
+                                    )}
 
                                     {onReadPage && (
                                         <button
