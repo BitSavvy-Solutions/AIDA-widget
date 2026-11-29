@@ -4,6 +4,7 @@ import {
     isImageFile,
     isPdfFile,
     isKnownTextFile,
+    isVideoFile,
 } from '../utils/fileUtils';
 
 const eventContainsFiles = (event) => {
@@ -67,6 +68,7 @@ const readDirectory = (entry) => {
  * @param {Function} config.addImageAttachments - Handler to add image files.
  * @param {Function} config.addTextAttachment - Handler to add a single text file.
  * @param {Function} config.addFolderAttachments - Handler to add multiple files from a folder structure.
+ * @param {Function} config.onVideoFiles - Handler to process dropped video files.
  * @param {boolean} config.isEnabled - Feature flag to enable/disable the hook.
  * @returns {object} An object containing the drag state and props for the drop zone.
  */
@@ -75,6 +77,7 @@ export const useDragAndDrop = ({
     addPdfAttachments,
     addTextAttachment,
     addFolderAttachments,
+    onVideoFiles,
     isEnabled
 }) => {
     const [isDragOverWidget, setIsDragOverWidget] = useState(false);
@@ -133,6 +136,7 @@ export const useDragAndDrop = ({
 
             const imageFiles = [];
             const pdfFiles = [];
+            const videoFiles = [];
             const textFilesFromFolders = [];
             const individualTextFiles = [];
 
@@ -143,6 +147,8 @@ export const useDragAndDrop = ({
                         imageFiles.push(item.file);
                     } else if (isPdfFile(item.file)) {
                         pdfFiles.push(item.file);
+                    } else if (isVideoFile(item.file)) {
+                        videoFiles.push(item.file);
                     } else if (isKnownTextFile(item.file)) {
                         textFilesFromFolders.push(item);
                     }
@@ -153,6 +159,8 @@ export const useDragAndDrop = ({
                         imageFiles.push(item);
                     } else if (isPdfFile(item)) {
                         pdfFiles.push(item);
+                    } else if (isVideoFile(item)) {
+                        videoFiles.push(item);
                     } else if (isKnownTextFile(item)) {
                         individualTextFiles.push(item);
                     }
@@ -171,11 +179,14 @@ export const useDragAndDrop = ({
             if (individualTextFiles.length > 0) {
                 individualTextFiles.forEach(file => addTextAttachment(file));
             }
+            if (videoFiles.length > 0 && onVideoFiles) {
+                onVideoFiles(videoFiles);
+            }
         } catch (error) {
             console.error("Error processing dropped files:", error);
             alert("An error occurred while trying to attach the dropped files. Please try again.");
         }
-    }, [isEnabled, addImageAttachments, addPdfAttachments, addTextAttachment, addFolderAttachments]);
+    }, [isEnabled, addImageAttachments, addPdfAttachments, addTextAttachment, addFolderAttachments, onVideoFiles]);
     
     return {
         isDragOverWidget,

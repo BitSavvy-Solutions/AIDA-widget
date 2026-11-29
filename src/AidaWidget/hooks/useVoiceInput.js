@@ -1,8 +1,10 @@
 /* src/AidaWidget/hooks/useVoiceInput.js */
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { convertVideoToAudio, unloadFfmpeg } from '../utils/ffmpegClient';
 
 const MAX_RECORDING_SECONDS = 600;
 const WARNING_THRESHOLD_SECONDS = 540;
+const MAX_VIDEO_BYTES = 250 * 1024 * 1024;
 
 // Transcribes (or translates) an audio blob fully on-device via the Prompt API.
 // The blob is decoded to an AudioBuffer, which is the accepted audio value type.
@@ -46,6 +48,21 @@ const transcribeWithChromeAI = async (audioBlob, mode, signal) => {
     }
 };
 
+const removeCapsuleSpan = (id) => {
+    document.getElementById(`capsule-${id}`)?.remove();
+};
+
+const probeAudioDuration = (url) => new Promise((resolve) => {
+    let settled = false;
+    const done = (v) => { if (!settled) { settled = true; resolve(v); } };
+    const audio = new Audio();
+    audio.preload = 'metadata';
+    audio.onloadedmetadata = () => done(Number.isFinite(audio.duration) ? Math.round(audio.duration) : 0);
+    audio.onerror = () => done(0);
+    setTimeout(() => done(0), 3000);
+    audio.src = url;
+});
+
 export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
     const [isRecording, setIsRecording] = useState(false);
     const [elapsedTime, setElapsedTime] = useState(0);
@@ -59,8 +76,9 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
     const autoStopTimerRef = useRef(null);
     const elapsedTimeRef = useRef(0);
     const abortControllersRef = useRef({});
+    const videoAbortControllersRef = useRef({});
 
-    const transcribeAudioBlob = useCallback(async (id, audioBlob) => {
+    const transcribeAudioBlob = useCallback(async (id, audioBlob, fileName = 'recording.webm') => {
         if (audioBlob.size === 0) return;
 
         setRecordings(prev => prev.map(r => r.id === id ? { ...r, isTranscribing: true, error: null } : r));
@@ -92,7 +110,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
 
         // Backend path: Whisper / Saaras via the transcription endpoint
         const formData = new FormData();
-        formData.append('audio_file', audioBlob, 'recording.webm');
+        formData.append('audio_file', audioBlob, fileName);
 
         if (selectedAudioModel) {
             if (selectedAudioModel.includes('|')) {
@@ -135,6 +153,91 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             delete abortControllersRef.current[id];
         }
     }, [transcriptionUrl, selectedAudioModel]);
+
+    const startVideoConversion = useCallback(async (id, file) => {
+        const controller = new AbortController();
+        videoAbortControllersRef.current[id] = controller;
+
+        const patch = (fields) => setRecordings(prev =>
+            prev.map(r => (r.id === id ? { ...r, ...fields } : r)));
+
+        try {
+            const { blob, name } = await convertVideoToAudio({
+                file,
+                signal: controller.signal,
+                onFfmpegLoaded: () => patch({ ffmpegLoaded: true, conversionStatus: 'converting' }),
+                onProgress: (pct) => patch({ conversionProgress: pct }),
+            });
+
+            if (controller.signal.aborted) throw new DOMException('Aborted', 'AbortError');
+            if (blob.size === 0) throw new Error('No audio track found in this video.');
+
+            // Swap the video pill for a regular audio pill, in place.
+            const audioId = `rec-${Date.now()}`;
+            const audioUrl = URL.createObjectURL(blob);
+            const duration = await probeAudioDuration(audioUrl);
+
+            // Reuse the capsule span the video pill already lives in, so the
+            // audio pill appears exactly where the video pill was.
+            const span = document.getElementById(`capsule-${id}`);
+            if (span) span.id = `capsule-${audioId}`;
+
+            setRecordings(prev => [
+                ...prev.filter(r => r.id !== id),
+                { id: audioId, blob, url: audioUrl, name, duration, transcription: '', isTranscribing: false, error: null },
+            ]);
+
+            // From here the existing audio pipeline takes over unchanged:
+            // capsule portal, transcription, text insertion, auto-send timer.
+            transcribeAudioBlob(audioId, blob, name);
+        } catch (err) {
+            if (err?.name === 'AbortError') {
+                setRecordings(prev => prev.filter(r => r.id !== id));
+                removeCapsuleSpan(id);
+            } else {
+                patch({ conversionStatus: 'error', error: err?.message || 'Conversion failed.' });
+            }
+        } finally {
+            delete videoAbortControllersRef.current[id];
+        }
+    }, [transcribeAudioBlob]);
+
+    const addVideoFile = useCallback((file) => {
+        if (file.size > MAX_VIDEO_BYTES) {
+            alert(`"${file.name}" is too large to convert in the browser (limit ${Math.round(MAX_VIDEO_BYTES / (1024 * 1024))} MB).`);
+            return;
+        }
+        const id = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        setRecordings(prev => [...prev, {
+            id,
+            type: 'video',
+            blob: file,
+            url: null, // the video pill never plays; the converted audio gets its own URL
+            name: file.name,
+            duration: null,
+            transcription: '',
+            isTranscribing: false,
+            error: null,
+            conversionStatus: 'loading-ffmpeg',
+            conversionProgress: 0,
+            ffmpegLoaded: false,
+        }]);
+        startVideoConversion(id, file);
+    }, [startVideoConversion]);
+
+    const removeVideoRecording = useCallback((id) => {
+        videoAbortControllersRef.current[id]?.abort();
+        setRecordings(prev => prev.filter(r => r.id !== id));
+        removeCapsuleSpan(id);
+    }, []);
+
+    const retryVideoConversion = useCallback((id) => {
+        setRecordings(prev => prev.map(r => (r.id === id && r.type === 'video')
+            ? { ...r, conversionStatus: 'loading-ffmpeg', conversionProgress: 0, ffmpegLoaded: false, error: null }
+            : r));
+        const rec = recordings.find(r => r.id === id);
+        if (rec?.type === 'video') startVideoConversion(id, rec.blob);
+    }, [recordings, startVideoConversion]);
 
     const stopRecording = useCallback(() => {
         if (mediaRecorderRef.current?.state === "recording") {
@@ -203,7 +306,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
 
     const retryTranscription = useCallback((id) => {
         const rec = recordings.find(r => r.id === id);
-        if (rec) transcribeAudioBlob(id, rec.blob);
+        if (rec) transcribeAudioBlob(id, rec.blob, rec.name);
     }, [recordings, transcribeAudioBlob]);
 
     const removeRecording = useCallback((id) => {
@@ -228,7 +331,12 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             streamRef.current.getTracks().forEach(track => track.stop());
         }
         Object.values(abortControllersRef.current).forEach(c => c.abort());
+        Object.values(videoAbortControllersRef.current).forEach(c => c.abort());
+        unloadFfmpeg();
     }, []);
+
+    const isConvertingVideo = recordings.some(r =>
+        r.type === 'video' && (r.conversionStatus === 'loading-ffmpeg' || r.conversionStatus === 'converting'));
 
     return {
         isRecording,
@@ -240,5 +348,9 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
         retryTranscription,
         removeRecording,
         isNearingTimeLimit,
+        addVideoFile,
+        removeVideoRecording,
+        retryVideoConversion,
+        isConvertingVideo,
     };
 };

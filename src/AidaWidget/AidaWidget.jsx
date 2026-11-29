@@ -360,6 +360,9 @@ const AidaWidget = (props) => {
     // Incremented to ask ChatInput to open the model picker programmatically
     const [modelMenuTrigger, setModelMenuTrigger] = useState(0);
 
+    // Video conversion confirmation flow
+    const [pendingVideoFiles, setPendingVideoFiles] = useState(null);
+
     const inputRef = useRef(null);
     const inputSelectionRef = useRef(null);
     const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
@@ -424,12 +427,36 @@ const AidaWidget = (props) => {
         return () => window.removeEventListener('aida-push-context', handleContextPush);
     }, [addContextAttachment]);
 
+    const {
+        isRecording,
+        elapsedTime,
+        recordings,
+        startRecording,
+        stopRecording,
+        retryTranscription,
+        removeRecording,
+        isNearingTimeLimit,
+        addVideoFile,
+        removeVideoRecording,
+        retryVideoConversion,
+        isConvertingVideo,
+    } = useVoiceInput({
+        transcriptionUrl: apiConfig.transcriptionUrl,
+        selectedAudioModel: selectedAudioModel?.value
+    });
+
+    const handleConfirmVideoConversion = useCallback(() => {
+        if (pendingVideoFiles) pendingVideoFiles.forEach(f => addVideoFile(f));
+        setPendingVideoFiles(null);
+    }, [pendingVideoFiles, addVideoFile]);
+
     const { isDragOverWidget, dropZoneProps } = useDragAndDrop({
         isEnabled: attachmentsEnabled,
         addImageAttachments,
         addPdfAttachments,
         addTextAttachment,
-        addFolderAttachments
+        addFolderAttachments,
+        onVideoFiles: (files) => { if (files.length > 0) setPendingVideoFiles(files); },
     });
 
     const requestFullscreen = useCallback(() => setIsFullscreen(true), [setIsFullscreen]);
@@ -459,20 +486,6 @@ const AidaWidget = (props) => {
         pageContext,
         customPrompt,
         ollama
-    });
-
-    const {
-        isRecording,
-        elapsedTime,
-        recordings,
-        startRecording,
-        stopRecording,
-        retryTranscription,
-        removeRecording,
-        isNearingTimeLimit
-    } = useVoiceInput({
-        transcriptionUrl: apiConfig.transcriptionUrl,
-        selectedAudioModel: selectedAudioModel?.value
     });
 
     const isTranscribing = recordings.some((r) => r.isTranscribing);
@@ -538,7 +551,7 @@ const AidaWidget = (props) => {
         } = options;
         const activeAttachments = attachmentsOverride ?? attachments;
         const text = messageTextOverride ?? '';
-        if ((!text.trim() && activeAttachments.length === 0) || isLoading) return false;
+        if ((!text.trim() && activeAttachments.length === 0) || isLoading || isConvertingVideo) return false;
 
         const runSend = async (sendAttachments, leftover, sendStripTypes) => {
             cancelAutoSendTimer();
@@ -609,7 +622,7 @@ const AidaWidget = (props) => {
             .catch((err) => console.error('Send failed to start', err));
         return true;
     }, [
-        attachments, isLoading, selectedModel, isWebSearchEnabled, messages, currentSessionId,
+        attachments, isLoading, isConvertingVideo, selectedModel, isWebSearchEnabled, messages, currentSessionId,
         historyEnabled, createNewSession, updateCurrentSession, streamResponse, setMessages,
         setAttachments, cancelAutoSendTimer, cancelAutoRecordTimer, clearAttachments,
         contextLimit, resolveModelName, activeReasoningEffort, evaluateCapabilityMismatch,
@@ -719,17 +732,22 @@ const AidaWidget = (props) => {
 
     const displayText = useDisplayAnimation({ isOpen, isLoading });
 
-    const prevIsTranscribingRef = useRef(false);
+    // Auto-send fires once the input is no longer busy. Conversion and
+    // transcription form one continuous busy window: when conversion
+    // finishes it rolls straight into transcription, so the timer only
+    // starts after both are done.
+    const prevInputBusyRef = useRef(false);
+    const inputBusy = isTranscribing || isConvertingVideo;
 
     useEffect(() => {
-        if (prevIsTranscribingRef.current && !isTranscribing && !isRecording) {
+        if (prevInputBusyRef.current && !inputBusy && !isRecording) {
             const text = getMessageText();
             if (text.trim() || attachments.length > 0) {
                 startAutoSendTimer();
             }
         }
-        prevIsTranscribingRef.current = isTranscribing;
-    }, [isTranscribing, isRecording, attachments.length, startAutoSendTimer, getMessageText]);
+        prevInputBusyRef.current = inputBusy;
+    }, [inputBusy, isRecording, attachments.length, startAutoSendTimer, getMessageText]);
 
     useEffect(() => {
         if (autoSendCountdown === null) return;
@@ -1109,6 +1127,7 @@ const AidaWidget = (props) => {
                         inputSelectionRef={inputSelectionRef}
                         isLoading={isLoading}
                         isTranscribing={isTranscribing}
+                        isConvertingVideo={isConvertingVideo}
                         isRecording={isRecording}
                         elapsedTime={elapsedTime}
                         siteLanguage={siteLanguage}
@@ -1140,6 +1159,8 @@ const AidaWidget = (props) => {
                         recordings={recordings}
                         retryTranscription={retryTranscription}
                         removeRecording={removeRecording}
+                        removeVideoRecording={removeVideoRecording}
+                        retryVideoConversion={retryVideoConversion}
                         isNearingTimeLimit={isNearingTimeLimit}
                         onAddImages={addImageAttachments}
                         contextLimit={contextLimit}
@@ -1280,6 +1301,41 @@ const AidaWidget = (props) => {
                 onChangeModel={features.modelSelection ? handleMismatchChangeModel : undefined}
                 theme={baseTheme}
             />
+
+            {pendingVideoFiles && (
+                <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label="Convert video to audio">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setPendingVideoFiles(null)} />
+                    <div className={`relative z-10 w-full max-w-sm rounded-2xl shadow-2xl border p-5 ${baseTheme === 'dark' ? 'bg-gray-900 border-gray-700/80 text-gray-100' : 'bg-white border-gray-200 text-gray-900'}`}>
+                        <h3 className="text-sm font-semibold mb-2">
+                            {pendingVideoFiles.length === 1 ? 'Video file detected' : `${pendingVideoFiles.length} video files detected`}
+                        </h3>
+                        <p className={`text-sm leading-relaxed mb-2 ${baseTheme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
+                            {pendingVideoFiles.length === 1
+                                ? `"${pendingVideoFiles[0].name}" can't be attached directly. Convert it to audio on this device and transcribe it?`
+                                : `${pendingVideoFiles.length} videos can't be attached directly. Convert them to audio on this device and transcribe them?`}
+                        </p>
+                        <p className={`text-xs leading-relaxed ${baseTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
+                            Conversion runs locally in your browser. A one-time ~30 MB converter is downloaded and freed after use.
+                        </p>
+                        <div className="mt-4 flex justify-end gap-2">
+                            <button
+                                type="button"
+                                onClick={() => setPendingVideoFiles(null)}
+                                className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${baseTheme === 'dark' ? 'border-gray-700 hover:bg-gray-800 text-gray-200' : 'border-gray-200 hover:bg-gray-50 text-gray-700'}`}
+                            >
+                                Cancel
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleConfirmVideoConversion}
+                                className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-brand-coral hover:bg-brand-coral/90 text-white transition-colors shadow-sm"
+                            >
+                                Convert &amp; Transcribe
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
 
             <ErrorModal isOpen={!!apiError} onClose={clearApiError} error={apiError} userEmail={user?.email} theme={baseTheme} />
         </div>

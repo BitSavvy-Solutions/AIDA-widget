@@ -4,6 +4,8 @@ export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 export const IMAGE_FILE_PATTERN = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
+export const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|ts|flv|wmv)$/i;
+
 export const TEXT_MIME_TYPES = /^text\//;
 
 export const TEXT_EXTENSIONS = [
@@ -27,6 +29,9 @@ export const isImageFile = (file) =>
 
 export const isPdfFile = (file) =>
   file?.type === 'application/pdf' || /\.pdf$/i.test(file?.name);
+
+export const isVideoFile = (file) =>
+  Boolean(file) && (file.type?.startsWith('video/') || VIDEO_FILE_PATTERN.test(file.name || ''));
 
 export const isKnownTextFile = (file) => {
   if (!file || !file.name) return false;

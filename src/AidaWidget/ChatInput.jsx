@@ -61,7 +61,7 @@ const formatTime = (seconds) => {
 };
 
 const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
-    const { url, duration, isTranscribing, error } = recording;
+    const { url, duration, isTranscribing, error, name } = recording;
     const [isPlaying, setIsPlaying] = useState(false);
     const audioRef = useRef(null);
 
@@ -95,6 +95,44 @@ const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
                 <HiXMark className="w-3 h-3" />
             </button>
             {error && <span className="capsule-error">{error}</span>}
+        </span>
+    );
+};
+
+// Video pill: reuses the capsule plumbing (span, portal, removal) but shows
+// conversion state instead of playback controls. The dot turns green once
+// FFmpeg is loaded, the icon rotates while converting, and the thin line
+// under the pill fills with progress.
+const VideoCapsule = ({ recording, onRemove, onRetry }) => {
+    const { name, conversionStatus, conversionProgress, ffmpegLoaded, error } = recording;
+    const isWorking = conversionStatus === 'loading-ffmpeg' || conversionStatus === 'converting';
+
+    return (
+        <span className="audio-capsule video-capsule" title={name}>
+            <span className={`capsule-dot ${ffmpegLoaded ? 'is-loaded' : 'is-loading'}`} aria-hidden="true" />
+            {conversionStatus === 'converting' && (
+                <HiArrowPath className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
+            )}
+            <span className="capsule-label">
+                {conversionStatus === 'loading-ffmpeg' && 'Loading converter...'}
+                {conversionStatus === 'converting' && `${conversionProgress}%`}
+                {conversionStatus === 'error' && (error || 'Conversion failed')}
+            </span>
+            {conversionStatus === 'error' && (
+                <button onClick={onRetry} className="capsule-btn" title="Retry conversion" aria-label="Retry conversion">
+                    <HiArrowPath className="w-3 h-3" />
+                </button>
+            )}
+            <button onClick={onRemove} className="capsule-btn"
+                title={isWorking ? 'Cancel conversion' : 'Remove'}
+                aria-label={isWorking ? 'Cancel conversion' : 'Remove'}>
+                <HiXMark className="w-3 h-3" />
+            </button>
+            {conversionStatus === 'converting' && (
+                <span className="capsule-progress" aria-hidden="true">
+                    <span style={{ width: `${conversionProgress}%` }} />
+                </span>
+            )}
         </span>
     );
 };
@@ -290,6 +328,7 @@ const ChatInput = ({
     inputSelectionRef,
     isLoading,
     isTranscribing,
+    isConvertingVideo = false,
     isRecording,
     elapsedTime,
     siteLanguage,
@@ -321,6 +360,8 @@ const ChatInput = ({
     recordings,
     retryTranscription,
     removeRecording,
+    removeVideoRecording,
+    retryVideoConversion,
     isNearingTimeLimit,
     onAddImages,
     contextLimit,
@@ -913,13 +954,23 @@ const ChatInput = ({
     const recordingPortals = useMemo(() => recordings.map(rec => {
         const el = document.getElementById(`capsule-${rec.id}`);
         if (!el) return null;
+        if (rec.type === 'video') {
+            return createPortal(
+                <VideoCapsule
+                    recording={rec}
+                    onRemove={() => removeVideoRecording(rec.id)}
+                    onRetry={() => retryVideoConversion(rec.id)}
+                />,
+                el
+            );
+        }
         return createPortal(
             <AudioCapsule
                 recording={rec}
                 onDownload={() => {
                     const a = document.createElement('a');
                     a.href = rec.url;
-                    a.download = `${rec.id}.webm`;
+                    a.download = rec.name || `${rec.id}.webm`;
                     a.click();
                 }}
                 onRetranscribe={() => retryTranscription(rec.id)}
@@ -927,7 +978,7 @@ const ChatInput = ({
             />,
             el
         );
-    }), [recordings, retryTranscription, removeRecording, capsuleRenderTick]);
+    }), [recordings, retryTranscription, removeRecording, removeVideoRecording, retryVideoConversion, capsuleRenderTick]);
 
     const getMessageText = () => {
         const div = inputRef.current;
@@ -1030,7 +1081,7 @@ const ChatInput = ({
                 </button>
             );
         }
-        const isDisabled = isRecording || isTranscribing;
+        const isDisabled = isRecording || isTranscribing || isConvertingVideo;
         return (
             <button
                 type="button"

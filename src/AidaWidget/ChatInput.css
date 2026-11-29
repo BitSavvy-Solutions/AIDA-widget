@@ -154,6 +154,56 @@ textarea.auto-expand {
   margin-left: 4px;
 }
 
+/* ===== Video conversion capsule ===== */
+.video-capsule {
+  position: relative;
+  padding-bottom: 4px;
+}
+
+.capsule-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: #9ca3af;
+  flex-shrink: 0;
+}
+
+.capsule-dot.is-loading {
+  animation: dotPulse 1.2s infinite ease-in-out;
+}
+
+.capsule-dot.is-loaded {
+  background-color: #34d399;
+  box-shadow: 0 0 5px rgba(52, 211, 153, 0.8);
+}
+
+.capsule-label {
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+.capsule-progress {
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  bottom: 1px;
+  height: 2px;
+  border-radius: 9999px;
+  background-color: rgba(255, 255, 255, 0.15);
+  overflow: hidden;
+}
+
+.capsule-progress > span {
+  display: block;
+  height: 100%;
+  background-color: var(--aida-primary, #FF5F90);
+  transition: width 0.25s ease;
+}
+
 /* ===== Dual-handle cost range slider ===== */
 .dual-range {
   position: relative;
