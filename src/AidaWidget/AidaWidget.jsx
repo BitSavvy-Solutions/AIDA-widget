@@ -596,6 +596,14 @@ const AidaWidget = (props) => {
         el.dispatchEvent(new Event('input', { bubbles: true }));
     }, []);
 
+    // Model, reasoning and web-search metadata attached to every outgoing
+    // user message (send, retry and regenerate all use this).
+    const buildRequestMeta = useCallback(() => ({
+        model: resolveModelName(selectedModel),
+        reasoningConfig: activeReasoningEffort ? buildReasoningConfig(activeReasoningEffort) : undefined,
+        webSearchEnabled: isWebSearchEnabled,
+    }), [resolveModelName, selectedModel, activeReasoningEffort, isWebSearchEnabled]);
+
     // Checks a pre-windowed slice of history plus the current tray against the
     // selected model's capabilities. Returns null when everything is compatible.
     const evaluateCapabilityMismatch = useCallback((windowedHistory, trayAttachments) => {
@@ -608,6 +616,19 @@ const AidaWidget = (props) => {
         if (trayItems.length === 0 && historyItems.length === 0) return null;
         return { stripTypes, trayItems, historyItems };
     }, [resolvedSelectedModel]);
+
+    /**
+     * Capability gate shared by send, retry and regenerate. Returns true when
+     * the request may proceed; otherwise stores the mismatch for the dialog
+     * and returns false. `resume` receives the stored mismatch so it can read
+     * stripTypes and trayItems.
+     */
+    const gateAttachments = useCallback((windowedHistory, trayAttachments, text, resume) => {
+        const mismatch = evaluateCapabilityMismatch(windowedHistory, trayAttachments);
+        if (!mismatch) return true;
+        setPendingMismatch({ ...mismatch, text, resume });
+        return false;
+    }, [evaluateCapabilityMismatch]);
 
     const stableHandleSendMessage = useCallback((messageTextOverride = null, options = {}) => {
         const {
@@ -624,7 +645,6 @@ const AidaWidget = (props) => {
             cancelAutoSendTimer();
             cancelAutoRecordTimer();
             const botMessageId = `bot-${Date.now()}`;
-            const finalModelName = resolveModelName(selectedModel);
             const imageAttachments = sendAttachments.filter((a) => a.type === 'image');
             let activeSessionId = currentSessionId;
 
@@ -632,11 +652,9 @@ const AidaWidget = (props) => {
                 id: `user-${Date.now()}`,
                 sender: 'user',
                 text: text.trim(),
-                model: finalModelName,
-                reasoningConfig: activeReasoningEffort ? buildReasoningConfig(activeReasoningEffort) : undefined,
-                webSearchEnabled: isWebSearchEnabled,
                 attachments: sendAttachments,
-                images: imageAttachments
+                images: imageAttachments,
+                ...buildRequestMeta(),
             };
             const nextMessages = [...messages, userMessage, { id: botMessageId, sender: 'bot', text: '' }];
             setMessages(nextMessages);
@@ -669,30 +687,25 @@ const AidaWidget = (props) => {
             // The new user message occupies one slot of the window, so previous
             // messages get the remaining contextLimit - 1 slots.
             const prevWindow = contextLimit > 1 ? messages.slice(-(contextLimit - 1)) : [];
-            const mismatch = evaluateCapabilityMismatch(prevWindow, activeAttachments);
-            if (mismatch) {
-                setPendingMismatch({
-                    ...mismatch,
-                    text,
-                    resume: () => {
-                        const unsupportedIds = new Set(mismatch.trayItems.map((i) => i.id));
-                        const supported = activeAttachments.filter((a) => !unsupportedIds.has(a.id));
-                        const leftover = activeAttachments.filter((a) => unsupportedIds.has(a.id));
-                        runSend(supported, leftover, mismatch.stripTypes);
-                    },
-                });
-                return false;
-            }
+            const proceed = gateAttachments(prevWindow, activeAttachments, text, (mismatch) => {
+                const unsupportedIds = new Set(mismatch.trayItems.map((i) => i.id));
+                runSend(
+                    activeAttachments.filter((a) => !unsupportedIds.has(a.id)),
+                    activeAttachments.filter((a) => unsupportedIds.has(a.id)),
+                    mismatch.stripTypes
+                );
+            });
+            if (!proceed) return false;
         }
 
         runSend(activeAttachments, leftoverAttachments, stripAttachmentTypes)
             .catch((err) => console.error('Send failed to start', err));
         return true;
     }, [
-        attachments, isLoading, isConvertingMedia, selectedModel, isWebSearchEnabled, messages, currentSessionId,
+        attachments, isLoading, isConvertingMedia, messages, currentSessionId,
         historyEnabled, createNewSession, updateCurrentSession, streamResponse, setMessages,
         setAttachments, cancelAutoSendTimer, cancelAutoRecordTimer, clearAttachments,
-        contextLimit, resolveModelName, activeReasoningEffort, evaluateCapabilityMismatch,
+        contextLimit, buildRequestMeta, gateAttachments,
     ]);
 
     const handleAutoSend = useCallback(() => {
@@ -705,71 +718,55 @@ const AidaWidget = (props) => {
         }
     }, [getMessageText, stableHandleSendMessage, attachments.length, clearInput]);
 
-    const handleOpenHistory = useCallback(() => {
+    /**
+     * Prepares the widget for viewing a host page: phones collapse the widget,
+     * desktop exits fullscreen. Runs even when the target is the current page,
+     * because the user may need the widget out of the way to see that page.
+     */
+    const prepareWidgetForHostNavigation = useCallback(() => {
         if (isMobileViewport) {
-            if (isOpen) {
-                toggleChatVisibility();
-            }
-        } else {
-            if (isFullscreen) {
-                setIsFullscreen(false);
-            }
+            if (isOpen) toggleChatVisibility();
+        } else if (isFullscreen) {
+            setIsFullscreen(false);
         }
+    }, [isMobileViewport, isOpen, toggleChatVisibility, isFullscreen, setIsFullscreen]);
 
-        if (!historyUrl) return;
-
+    /**
+     * Shared navigation policy for leaving the widget to view a host page.
+     * Uses the host router for same-origin targets (SPA, no reload) with a
+     * full page load as fallback. Returns true when a navigation happened.
+     */
+    const navigateHostPage = useCallback((url) => {
+        let target;
         try {
-            const target = new URL(historyUrl, window.location.href);
-            if (target.href === window.location.href) {
-                return;
-            }
-
-            // Same-origin target plus a host router callback: navigate without
-            // a reload so recordings and in-flight streams survive.
-            if (typeof navigate === 'function' && target.origin === window.location.origin) {
-                navigate(`${target.pathname}${target.search}${target.hash}`);
-                return;
-            }
+            target = new URL(url, window.location.href);
         } catch {
-            // Malformed URL, fall through to a hard navigation.
+            return false; // malformed URL: do nothing instead of navigating to garbage
         }
+        if (target.href === window.location.href) return false;
 
-        window.location.assign(historyUrl);
-    }, [
-        historyUrl,
-        navigate,
-        isFullscreen,
-        setIsFullscreen,
-        isMobileViewport,
-        isOpen,
-        toggleChatVisibility,
-    ]);
+        if (typeof navigate === 'function' && target.origin === window.location.origin) {
+            navigate(`${target.pathname}${target.search}${target.hash}`);
+        } else {
+            window.location.assign(target.href);
+        }
+        return true;
+    }, [navigate]);
+
+    const handleOpenHistory = useCallback(() => {
+        prepareWidgetForHostNavigation();
+        if (historyUrl) navigateHostPage(historyUrl);
+    }, [historyUrl, prepareWidgetForHostNavigation, navigateHostPage]);
 
     // Opens the model details page, e.g. /model/google/gemini-4-neon.
-    // Navigates the same way the chat history link does. Local models
-    // (Ollama, Chromium) have no detail page and are skipped by the UI.
+    // Local models (Ollama, Chromium) have no detail page and are skipped.
     const handleOpenModelPage = useCallback((modelValue) => {
         if (!modelValue) return;
         const cleanValue = String(modelValue).replace(/:online$/, '');
         if (cleanValue.startsWith('ollama:') || cleanValue.startsWith('chrome:')) return;
-
-        const base = modelPageBaseUrl || window.location.href;
-        try {
-            const target = new URL(`/model/${cleanValue}`, base);
-            if (target.href === window.location.href) return;
-
-            // Same-origin target plus a host router callback: navigate without
-            // a reload so the picker and any in-flight response survive.
-            if (typeof navigate === 'function' && target.origin === window.location.origin) {
-                navigate(`${target.pathname}${target.search}${target.hash}`);
-                return;
-            }
-
-            window.location.assign(target.href);
-        } catch {
-            // ignore malformed values
-        }
-    }, [modelPageBaseUrl, navigate]);
+        prepareWidgetForHostNavigation();
+        navigateHostPage(`/model/${cleanValue}`);
+    }, [prepareWidgetForHostNavigation, navigateHostPage]);
 
     useEffect(() => {
         autoSendCallbackRef.current = handleAutoSend;
@@ -795,7 +792,7 @@ const AidaWidget = (props) => {
         const pm = pendingMismatch;
         if (!pm) return;
         setPendingMismatch(null);
-        pm.resume?.();
+        pm.resume?.(pm);
         // The send is now confirmed; clear the input that was held for the dialog.
         clearInput();
     }, [pendingMismatch, clearInput]);
@@ -881,7 +878,7 @@ const AidaWidget = (props) => {
         if (loadMessagesForSession) loadMessagesForSession(currentSessionId);
     }, [currentSessionId, loadMessagesForSession]);
 
-    // ✨ NEW: slides for the header info display (cost, tokens, later ads)
+    // Slides for the header info display (cost, tokens, later ads)
     const credits = useCredits(user?.id, lastCost);
     const infoSlides = useInfoSlides({ messages, credits });
 
@@ -1014,66 +1011,47 @@ const AidaWidget = (props) => {
         isRecording ? stopRecording() : startRecording();
     }, [isRecording, isLoading, stopRecording, startRecording, cancelAutoRecordTimer]);
 
-    const handleRetry = useCallback(async (botMessageId) => {
-        if (isLoading) return;
-        const botIndex = messages.findIndex((m) => m.id === botMessageId);
-        if (botIndex === -1) return;
-        let userIndex = -1;
-        for (let i = botIndex - 1; i >= 0; i--) {
-            if (messages[i].sender === 'user' && (messages[i].text || messages[i].attachments?.length > 0)) { userIndex = i; break; }
-        }
-        if (userIndex === -1) return;
-        const finalModelName = resolveModelName(selectedModel);
-        const userMessageToRetry = { ...messages[userIndex], model: finalModelName, reasoningConfig: activeReasoningEffort ? buildReasoningConfig(activeReasoningEffort) : undefined, webSearchEnabled: isWebSearchEnabled };
-        const previousHistory = messages.slice(0, userIndex);
-        const historyForPayload = [...previousHistory, userMessageToRetry];
-        const newBotMessageId = `bot-${Date.now()}`;
-        const nextMessages = [...previousHistory, userMessageToRetry, { id: newBotMessageId, sender: 'bot', text: '' }];
-
-        const performRetry = (stripTypes) => {
-            setMessages(nextMessages);
-            if (historyEnabled && currentSessionId) updateCurrentSession(nextMessages);
-            streamResponse({ userMessage: userMessageToRetry, botMessageId: newBotMessageId, historyForPayload, sessionId: currentSessionId, contextLimit, stripAttachmentTypes: stripTypes });
-        };
-
-        const retryWindow = typeof contextLimit === 'number' && contextLimit > 0
-            ? historyForPayload.slice(-contextLimit)
-            : historyForPayload;
-        const mismatch = evaluateCapabilityMismatch(retryWindow, []);
-        if (mismatch) {
-            setPendingMismatch({ ...mismatch, text: '', resume: () => performRetry(mismatch.stripTypes) });
-            return;
-        }
-        performRetry(null);
-    }, [isLoading, messages, streamResponse, setMessages, currentSessionId, updateCurrentSession, selectedModel, isWebSearchEnabled, contextLimit, resolveModelName, historyEnabled, activeReasoningEffort, evaluateCapabilityMismatch]);
-
-    const handleRegenerate = useCallback(async (userMessageId) => {
+    /**
+     * Shared engine for retry and regenerate: re-sends an existing user
+     * message with current settings and a fresh bot placeholder. Callers
+     * differ only in how they locate the user message.
+     */
+    const rerunResponse = useCallback((userMessageId) => {
         if (isLoading) return;
         const userIndex = messages.findIndex((m) => m.id === userMessageId);
         if (userIndex === -1) return;
-        const finalModelName = resolveModelName(selectedModel);
-        const userMessageToRegenerate = { ...messages[userIndex], model: finalModelName, reasoningConfig: activeReasoningEffort ? buildReasoningConfig(activeReasoningEffort) : undefined, webSearchEnabled: isWebSearchEnabled };
-        const previousHistory = messages.slice(0, userIndex);
-        const historyForPayload = [...previousHistory, userMessageToRegenerate];
-        const newBotMessageId = `bot-${Date.now()}`;
-        const nextMessages = [...previousHistory, userMessageToRegenerate, { id: newBotMessageId, sender: 'bot', text: '' }];
 
-        const performRegenerate = (stripTypes) => {
+        const userMessage = { ...messages[userIndex], ...buildRequestMeta() };
+        const previousHistory = messages.slice(0, userIndex);
+        const historyForPayload = [...previousHistory, userMessage];
+        const botMessageId = `bot-${Date.now()}`;
+        const nextMessages = [...previousHistory, userMessage, { id: botMessageId, sender: 'bot', text: '' }];
+
+        const perform = (stripTypes) => {
             setMessages(nextMessages);
             if (historyEnabled && currentSessionId) updateCurrentSession(nextMessages);
-            streamResponse({ userMessage: userMessageToRegenerate, botMessageId: newBotMessageId, historyForPayload, sessionId: currentSessionId, contextLimit, stripAttachmentTypes: stripTypes });
+            streamResponse({ userMessage, botMessageId, historyForPayload, sessionId: currentSessionId, contextLimit, stripAttachmentTypes: stripTypes });
         };
 
-        const regenWindow = typeof contextLimit === 'number' && contextLimit > 0
+        const windowedHistory = typeof contextLimit === 'number' && contextLimit > 0
             ? historyForPayload.slice(-contextLimit)
             : historyForPayload;
-        const mismatch = evaluateCapabilityMismatch(regenWindow, []);
-        if (mismatch) {
-            setPendingMismatch({ ...mismatch, text: '', resume: () => performRegenerate(mismatch.stripTypes) });
-            return;
+        if (!gateAttachments(windowedHistory, [], '', (mismatch) => perform(mismatch.stripTypes))) return;
+        perform(null);
+    }, [isLoading, messages, buildRequestMeta, setMessages, historyEnabled, currentSessionId, updateCurrentSession, streamResponse, contextLimit, gateAttachments]);
+
+    // Retry: walk back from the bot message to the user message that prompted it.
+    const handleRetry = useCallback((botMessageId) => {
+        const botIndex = messages.findIndex((m) => m.id === botMessageId);
+        if (botIndex === -1) return;
+        for (let i = botIndex - 1; i >= 0; i--) {
+            const candidate = messages[i];
+            if (candidate.sender === 'user' && (candidate.text || candidate.attachments?.length > 0)) {
+                rerunResponse(candidate.id);
+                return;
+            }
         }
-        performRegenerate(null);
-    }, [isLoading, messages, streamResponse, setMessages, currentSessionId, updateCurrentSession, selectedModel, isWebSearchEnabled, contextLimit, resolveModelName, historyEnabled, activeReasoningEffort, evaluateCapabilityMismatch]);
+    }, [messages, rerunResponse]);
 
     const currentSessionTitle = currentSession?.title || "New Chat";
 
@@ -1177,7 +1155,7 @@ const AidaWidget = (props) => {
                         onAssignChatToProject={historyEnabled ? historyHandlers.onAssignChatToProject : undefined}
                         onRemoveChatFromProject={historyEnabled ? historyHandlers.onRemoveChatFromProject : undefined}
                         onUpdateProjectAppearance={historyEnabled ? historyHandlers.onUpdateProjectAppearance : undefined}
-                        infoSlides={infoSlides} // ✨ NEW
+                        infoSlides={infoSlides}
                     />
                     <ChatDisplay
                         messages={messages}
@@ -1193,7 +1171,7 @@ const AidaWidget = (props) => {
                         onSaveEdit={handleSaveEdit}
                         onImagePreview={setImagePreview}
                         onRetryBotMessage={features.retryMessage ? handleRetry : undefined}
-                        onRegenerateResponse={features.retryMessage ? handleRegenerate : undefined}
+                        onRegenerateResponse={features.retryMessage ? rerunResponse : undefined}
                         onViewAttachments={handleViewAttachments}
                         contextLimit={contextLimit}
                         onScrapeUrl={addUrlAttachment}
