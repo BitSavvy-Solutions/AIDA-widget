@@ -1,8 +1,11 @@
 /* src/AidaWidget/LinkPopover.jsx */
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { HiArrowTopRightOnSquare, HiPaperClip, HiEye } from 'react-icons/hi2';
-
+import {
+    HiArrowTopRightOnSquare,
+    HiPaperClip,
+    HiInformationCircle,
+} from 'react-icons/hi2';
 const LinkPopover = ({
     url,
     onScrape,
