@@ -1062,6 +1062,13 @@ const ChatInput = ({
     const currentVisuals = getModelVisuals(currentModelObj?.category || 'chat', isDark);
     const CurrentIcon = currentVisuals.icon;
 
+    // Opens the model details page via the host, then closes the picker so
+    // the user lands on the details page with a clean input area.
+    const handleOpenModelPage = useCallback((modelValue) => {
+        onOpenModelPage?.(modelValue);
+        closeModelMenu();
+    }, [onOpenModelPage, closeModelMenu]);
+
     const renderSendButton = () => {
         const visibilityClass = isPillMode ? 'invisible pointer-events-none opacity-0' : '';
         if (isLoading) {
@@ -1389,7 +1396,7 @@ const ChatInput = ({
                                             isFocused={focusedModelIndex === idx}
                                             isDark={isDark}
                                             onSelect={handleSelect}
-                                            onOpenModelPage={onOpenModelPage}
+                                            onOpenModelPage={handleOpenModelPage}
                                             registerItemRef={registerItemRef}
                                         />
                                     ))}
@@ -1458,7 +1465,7 @@ const ChatInput = ({
                                         isFocused={focusedModelIndex === renderedModels.recent.length + idx}
                                         isDark={isDark}
                                         onSelect={handleSelect}
-                                        onOpenModelPage={onOpenModelPage}
+                                        onOpenModelPage={handleOpenModelPage}
                                         registerItemRef={registerItemRef}
                                     />
                                 ))}
@@ -1522,7 +1529,7 @@ const ChatInput = ({
                                         isFocused={focusedModelIndex === renderedModels.recent.length + renderedModels.ollama.length + idx}
                                         isDark={isDark}
                                         onSelect={handleSelect}
-                                        onOpenModelPage={onOpenModelPage}
+                                        onOpenModelPage={handleOpenModelPage}
                                         registerItemRef={registerItemRef}
                                     />
                                 ))}
@@ -1545,7 +1552,7 @@ const ChatInput = ({
                                             isFocused={focusedModelIndex === renderedModels.recent.length + renderedModels.ollama.length + renderedModels.chrome.length + idx}
                                             isDark={isDark}
                                             onSelect={handleSelect}
-                                            onOpenModelPage={onOpenModelPage}
+                                            onOpenModelPage={handleOpenModelPage}
                                             registerItemRef={registerItemRef}
                                         />
                                     ))}
@@ -1567,7 +1574,7 @@ const ChatInput = ({
                                             isFocused={focusedModelIndex === renderedModels.recent.length + renderedModels.ollama.length + renderedModels.chrome.length + renderedModels.text.length + idx}
                                             isDark={isDark}
                                             onSelect={handleSelect}
-                                            onOpenModelPage={onOpenModelPage}
+                                            onOpenModelPage={handleOpenModelPage}
                                             registerItemRef={registerItemRef}
                                         />
                                     ))}

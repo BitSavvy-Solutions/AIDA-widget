@@ -111,6 +111,9 @@ const defaultProps = {
     memoryAdapter: null,
     historyUrl: null,
     modelPageBaseUrl: null,
+    // Optional SPA navigation callback from the host page. When absent the
+    // widget falls back to window.location.assign (full page reload).
+    navigate: null,
     features: {
         resizable: true,
         modelSelection: true,
@@ -137,6 +140,7 @@ const AidaWidget = (props) => {
         memoryAdapter,
         historyUrl,
         modelPageBaseUrl,
+        navigate,
     } = { ...defaultProps, ...props };
 
     const attachmentsEnabled = Boolean(features?.imageUpload);
@@ -719,13 +723,21 @@ const AidaWidget = (props) => {
             if (target.href === window.location.href) {
                 return;
             }
+
+            // Same-origin target plus a host router callback: navigate without
+            // a reload so recordings and in-flight streams survive.
+            if (typeof navigate === 'function' && target.origin === window.location.origin) {
+                navigate(`${target.pathname}${target.search}${target.hash}`);
+                return;
+            }
         } catch {
-            // fall through
+            // Malformed URL, fall through to a hard navigation.
         }
 
         window.location.assign(historyUrl);
     }, [
         historyUrl,
+        navigate,
         isFullscreen,
         setIsFullscreen,
         isMobileViewport,
@@ -745,11 +757,19 @@ const AidaWidget = (props) => {
         try {
             const target = new URL(`/model/${cleanValue}`, base);
             if (target.href === window.location.href) return;
+
+            // Same-origin target plus a host router callback: navigate without
+            // a reload so the picker and any in-flight response survive.
+            if (typeof navigate === 'function' && target.origin === window.location.origin) {
+                navigate(`${target.pathname}${target.search}${target.hash}`);
+                return;
+            }
+
             window.location.assign(target.href);
         } catch {
             // ignore malformed values
         }
-    }, [modelPageBaseUrl]);
+    }, [modelPageBaseUrl, navigate]);
 
     useEffect(() => {
         autoSendCallbackRef.current = handleAutoSend;
