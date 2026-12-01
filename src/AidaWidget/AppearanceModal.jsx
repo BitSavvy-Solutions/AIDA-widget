@@ -70,9 +70,9 @@ const adjustColorForContrast = (textColorHex, bgColorHex) => {
   let [h, s, l] = rgbToHsl(...textRgb);
 
   if (bgLum > 0.2) {
-    if (l > 0.35) l = 0.15; 
+    if (l > 0.35) l = 0.15;
   } else {
-    if (l < 0.65) l = 0.90; 
+    if (l < 0.65) l = 0.90;
   }
 
   const newRgb = hslToRgb(h, s, l);
@@ -82,225 +82,68 @@ const adjustColorForContrast = (textColorHex, bgColorHex) => {
 const deriveDarkColor = (hex) => {
   const rgb = hexToRgb(hex);
   let [h, s, l] = rgbToHsl(...rgb);
-  l = Math.min(l * 0.25, 0.12); 
+  l = Math.min(l * 0.25, 0.12);
   const newRgb = hslToRgb(h, s, l);
   return rgbToHex(...newRgb);
 };
 
+// Coral, Azure and Custom share the dark slate shell and differ only in
+// brand colors, so they are built from one factory. Sepia and Light have
+// unique palettes and stay as literals. The factory returns plain objects
+// so the Custom theme can still be mutated at runtime by the effect below.
+const darkShell = (id, name, primary, accent) => ({
+  id, name, primary, accent,
+  header: { background: '#0f172a', text: '#ffffff', border: 'rgba(255, 255, 255, 0.1)' },
+  body: { background: '#0f172a', text: '#f8fafc' },
+  chatArea: {
+    background: '#0f172a',
+    userMessage: { background: primary, text: '#ffffff' },
+    botMessage: { background: 'transparent', text: '#f8fafc' },
+  },
+  inputArea: {
+    container: '#1e293b', background: '#1e293b', border: 'rgba(255, 255, 255, 0.1)',
+    text: '#f8fafc', placeholder: 'rgba(248, 250, 252, 0.5)',
+  },
+  card: { background: '#1e293b', border: '#334155' },
+  code: { background: '#1e1e1e', inline: 'rgba(255, 255, 255, 0.1)', text: '#f8f8f2' },
+});
+
 export const THEMES = {
-  coral: {
-    id: 'dark',
-    name: 'Coral Pink',
-    primary: '#FF5F90',
-    accent: '#ff87b0',
-    header: {
-      background: '#0f172a',
-      text: '#ffffff',
-      border: 'rgba(255, 255, 255, 0.1)'
-    },
-    body: {
-      background: '#0f172a',
-      text: '#f8fafc'
-    },
-    chatArea: {
-      background: '#0f172a',
-      userMessage: {
-        background: '#FF5F90',
-        text: '#ffffff'
-      },
-      botMessage: {
-        background: 'transparent',
-        text: '#f8fafc'
-      }
-    },
-    inputArea: {
-      container: '#1e293b',
-      background: '#1e293b',
-      border: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8fafc',
-      placeholder: 'rgba(248, 250, 252, 0.5)'
-    },
-    card: {
-      background: '#1e293b',
-      border: '#334155'
-    },
-    code: {
-      background: '#1e1e1e',
-      inline: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8f8f2'
-    }
-  },
-  
-  azure: {
-    id: 'azure',
-    name: 'Azure Blue',
-    primary: '#3b82f6',
-    accent: '#60a5fa',
-    header: {
-      background: '#0f172a',
-      text: '#ffffff',
-      border: 'rgba(255, 255, 255, 0.1)'
-    },
-    body: {
-      background: '#0f172a',
-      text: '#f8fafc'
-    },
-    chatArea: {
-      background: '#0f172a',
-      userMessage: {
-        background: '#3b82f6',
-        text: '#ffffff'
-      },
-      botMessage: {
-        background: 'transparent',
-        text: '#f8fafc'
-      }
-    },
-    inputArea: {
-      container: '#1e293b',
-      background: '#1e293b',
-      border: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8fafc',
-      placeholder: 'rgba(248, 250, 252, 0.5)'
-    },
-    card: {
-      background: '#1e293b',
-      border: '#334155'
-    },
-    code: {
-      background: '#1e1e1e',
-      inline: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8f8f2'
-    }
-  },
-  
+  coral: darkShell('dark', 'Coral Pink', '#FF5F90', '#ff87b0'),
+  azure: darkShell('azure', 'Azure Blue', '#3b82f6', '#60a5fa'),
   sepia: {
-    id: 'sepia',
-    name: 'Sepia',
-    primary: '#b45309',
-    accent: '#d97706',
-    header: {
-      background: '#451a03',
-      text: '#fffbeb',
-      border: 'rgba(254, 243, 199, 0.1)'
-    },
-    body: {
-      background: '#fffbeb',
-      text: '#713f12'
-    },
+    id: 'sepia', name: 'Sepia', primary: '#b45309', accent: '#d97706',
+    header: { background: '#451a03', text: '#fffbeb', border: 'rgba(254, 243, 199, 0.1)' },
+    body: { background: '#fffbeb', text: '#713f12' },
     chatArea: {
       background: '#fffbeb',
-      userMessage: {
-        background: '#b45309',
-        text: '#ffffff'
-      },
-      botMessage: {
-        background: 'transparent',
-        text: '#713f12'
-      }
+      userMessage: { background: '#b45309', text: '#ffffff' },
+      botMessage: { background: 'transparent', text: '#713f12' },
     },
     inputArea: {
-      container: '#451a03',
-      background: '#451a03',
-      border: 'rgba(254, 243, 199, 0.1)',
-      text: '#fffbeb',
-      placeholder: 'rgba(254, 243, 199, 0.5)'
+      container: '#451a03', background: '#451a03', border: 'rgba(254, 243, 199, 0.1)',
+      text: '#fffbeb', placeholder: 'rgba(254, 243, 199, 0.5)',
     },
-    card: {
-      background: '#fef3c7',
-      border: '#d4a76a'
-    },
-    code: {
-      background: '#f5f0e5',
-      inline: 'rgba(180, 83, 9, 0.1)',
-      text: '#713f12'
-    }
+    card: { background: '#fef3c7', border: '#d4a76a' },
+    code: { background: '#f5f0e5', inline: 'rgba(180, 83, 9, 0.1)', text: '#713f12' },
   },
-  
   light: {
-    id: 'light',
-    name: 'Light Mode',
-    primary: '#FF5F90',
-    accent: '#ff87b0',
-    header: {
-      background: '#0f172a',
-      text: '#f8fafc',
-      border: 'rgba(248, 250, 252, 0.1)'
-    },
-    body: {
-      background: '#ffffff',
-      text: '#0f172a'
-    },
+    id: 'light', name: 'Light Mode', primary: '#FF5F90', accent: '#ff87b0',
+    header: { background: '#0f172a', text: '#f8fafc', border: 'rgba(248, 250, 252, 0.1)' },
+    body: { background: '#ffffff', text: '#0f172a' },
     chatArea: {
       background: '#ffffff',
-      userMessage: {
-        background: '#FF5F90',
-        text: '#ffffff'
-      },
-      botMessage: {
-        background: 'transparent',
-        text: '#0f172a'
-      }
+      userMessage: { background: '#FF5F90', text: '#ffffff' },
+      botMessage: { background: 'transparent', text: '#0f172a' },
     },
     inputArea: {
-      container: '#0f172a',
-      background: '#0f172a',
-      border: 'rgba(248, 250, 252, 0.1)',
-      text: '#f8fafc',
-      placeholder: 'rgba(248, 250, 252, 0.5)'
+      container: '#0f172a', background: '#0f172a', border: 'rgba(248, 250, 252, 0.1)',
+      text: '#f8fafc', placeholder: 'rgba(248, 250, 252, 0.5)',
     },
-    card: {
-      background: '#f8fafc',
-      border: '#e2e8f0'
-    },
-    code: {
-      background: '#f1f5f9',
-      inline: 'rgba(15, 23, 42, 0.05)',
-      text: '#0f172a'
-    }
+    card: { background: '#f8fafc', border: '#e2e8f0' },
+    code: { background: '#f1f5f9', inline: 'rgba(15, 23, 42, 0.05)', text: '#0f172a' },
   },
-  custom: {
-    id: 'custom',
-    name: 'Custom Theme',
-    primary: '#FF5F90',
-    accent: '#ff87b0',
-    header: {
-      background: '#0f172a',
-      text: '#ffffff',
-      border: 'rgba(255, 255, 255, 0.1)'
-    },
-    body: {
-      background: '#0f172a',
-      text: '#f8fafc'
-    },
-    chatArea: {
-      background: '#0f172a',
-      userMessage: {
-        background: '#FF5F90',
-        text: '#ffffff'
-      },
-      botMessage: {
-        background: 'transparent',
-        text: '#f8fafc'
-      }
-    },
-    inputArea: {
-      container: '#1e293b',
-      background: '#1e293b',
-      border: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8fafc',
-      placeholder: 'rgba(248, 250, 252, 0.5)'
-    },
-    card: {
-      background: '#1e293b',
-      border: '#334155'
-    },
-    code: {
-      background: '#1e1e1e',
-      inline: 'rgba(255, 255, 255, 0.1)',
-      text: '#f8f8f2'
-    }
-  }
+  custom: darkShell('custom', 'Custom Theme', '#FF5F90', '#ff87b0'),
 };
 
 const ThemeCard = ({ theme, isSelected, onSelect }) => {
@@ -382,16 +225,16 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
     THEMES.custom.inputArea.container = derivedDarkBg;
     THEMES.custom.inputArea.background = derivedDarkBg;
     THEMES.custom.inputArea.text = adjustedHeaderText;
-    
+
     // Dynamically adjust code block colors based on background luminance
     THEMES.custom.code = {
       background: isLightBg ? '#f1f5f9' : '#1e1e1e',
       inline: isLightBg ? 'rgba(15, 23, 42, 0.05)' : 'rgba(255, 255, 255, 0.1)',
       text: isLightBg ? '#0f172a' : '#f8f8f2'
     };
-    
+
     localStorage.setItem('aida-custom-theme', JSON.stringify(customThemeSettings));
-    
+
     if (currentTheme === 'custom') {
       onSelectTheme('custom');
     }
@@ -411,7 +254,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
     try {
       const text = await navigator.clipboard.readText();
       const parsed = JSON.parse(text);
-      
+
       if (parsed && typeof parsed === 'object') {
         const newSettings = { ...customThemeSettings };
         if (parsed.primary) newSettings.primary = parsed.primary;
@@ -419,7 +262,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
         if (parsed.bodyBg) newSettings.bodyBg = parsed.bodyBg;
         if (parsed.bodyText) newSettings.bodyText = parsed.bodyText;
         if (parsed.userMsgBg) newSettings.userMsgBg = parsed.userMsgBg;
-        
+
         setCustomThemeSettings(newSettings);
         setPasteSuccess(true);
         setTimeout(() => setPasteSuccess(false), 2000);
@@ -434,20 +277,20 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
   };
 
   if (!isOpen) return null;
-  
-  const isDark = currentTheme === 'dark' || currentTheme === 'azure' || 
+
+  const isDark = currentTheme === 'dark' || currentTheme === 'azure' ||
     (currentTheme === 'custom' && customThemeSettings.bodyBg.match(/#([0-9a-f]{2}){1,2}/i) && parseInt(customThemeSettings.bodyBg.slice(1), 16) < 0x808080);
-  
+
   return (
     <div className="fixed inset-0 z-[70] flex items-center justify-center p-4">
       <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={onClose} />
-      
+
       <div className={`relative rounded-xl shadow-xl p-6 max-w-md w-full max-h-[90vh] overflow-y-auto custom-scrollbar ${
         isDark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'
       }`}>
         <div className="flex items-center justify-between mb-5">
           <h2 className="text-lg font-semibold">Appearance Settings</h2>
-          <button 
+          <button
             onClick={onClose}
             className={`p-1 rounded-lg transition-colors ${
               isDark ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-100 text-gray-500'
@@ -456,12 +299,12 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
             <HiXMark className="w-5 h-5" />
           </button>
         </div>
-        
+
         <div className="mb-6">
           <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>Color Theme</h3>
           <div className="grid grid-cols-2 gap-3">
             {Object.values(THEMES).map((theme) => (
-              <ThemeCard 
+              <ThemeCard
                 key={theme.id}
                 theme={theme}
                 isSelected={currentTheme === theme.id}
@@ -470,7 +313,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
             ))}
           </div>
         </div>
-        
+
         {currentTheme === 'custom' && (
           <div className={`mt-6 p-4 rounded-lg border ${
             isDark ? 'border-gray-700 bg-gray-900/50' : 'border-gray-200 bg-gray-50'
@@ -494,33 +337,33 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
                 </button>
               </div>
             </div>
-            
-            <ColorPicker 
-              label="Primary Brand" 
+
+            <ColorPicker
+              label="Primary Brand"
               value={customThemeSettings.primary}
               onChange={(value) => setCustomThemeSettings(s => ({...s, primary: value}))}
             />
-            
-            <ColorPicker 
-              label="Messages Background" 
+
+            <ColorPicker
+              label="Messages Background"
               value={customThemeSettings.userMsgBg}
               onChange={(value) => setCustomThemeSettings(s => ({...s, userMsgBg: value}))}
             />
-            
-            <ColorPicker 
-              label="Background" 
+
+            <ColorPicker
+              label="Background"
               value={customThemeSettings.bodyBg}
               onChange={(value) => setCustomThemeSettings(s => ({...s, bodyBg: value}))}
             />
-            
-            <ColorPicker 
-              label="Text Color" 
+
+            <ColorPicker
+              label="Text Color"
               value={customThemeSettings.bodyText}
               onChange={(value) => setCustomThemeSettings(s => ({...s, bodyText: value}))}
             />
           </div>
         )}
-        
+
         <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
           <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>Text Size</h3>
           <div className="flex items-center">
