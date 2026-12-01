@@ -10,7 +10,6 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
     };
 
     const renderIcon = () => {
-        // ✅ ADDED: Handle scraping and error states
         if (attachment.status === 'scraping') {
             return <HiArrowPath className="w-5 h-5 text-blue-400 animate-spin" />;
         }
@@ -26,7 +25,7 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
             case 'text':
                 return <HiDocumentText className="w-5 h-5 text-green-400" />;
             case 'url':
-                 // This case should now only be hit for a brief moment
+                // Only hit briefly, before the fetch resolves into text/pdf items.
                 return <HiGlobeAlt className="w-5 h-5 text-purple-400" />;
             default:
                 return <HiDocumentText className="w-5 h-5 text-gray-400" />;
@@ -47,7 +46,7 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
                     {attachment.type === 'image' ? (
                         <img src={attachment.src} alt={attachment.name} className="w-full h-full object-cover rounded border border-gray-300 dark:border-gray-700" />
                     ) : (
-                         <div className={`w-12 h-12 rounded flex items-center justify-center ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'}`}>
+                        <div className={`w-12 h-12 rounded flex items-center justify-center ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'}`}>
                             {renderIcon()}
                         </div>
                     )}
@@ -55,7 +54,7 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
             );
         }
 
-        // Render non-clickable preview for loading/error states
+        // Non-clickable preview for loading/error states
         return (
             <div className={`w-12 h-12 rounded flex items-center justify-center ${theme === 'dark' ? 'bg-gray-800' : 'bg-gray-100'}`}>
                 {renderIcon()}
@@ -65,8 +64,8 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
 
     return (
         <div className={`flex items-center gap-3 p-2 rounded-lg border ${
-            theme === 'dark' 
-                ? 'bg-gray-800 border-gray-700' 
+            theme === 'dark'
+                ? 'bg-gray-800 border-gray-700'
                 : 'bg-gray-50 border-gray-200'
         }`}>
             {renderPreview()}
@@ -74,9 +73,10 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
                 <p className="text-sm font-medium truncate" title={attachment.name}>
                     {attachment.name}
                 </p>
-                {/* ✅ ADDED: Display status text for scraping/error */}
                 {attachment.status === 'scraping' && (
-                    <p className={`text-xs ${theme === 'dark' ? 'text-blue-400' : 'text-blue-500'}`}>Scraping...</p>
+                    <p className={`text-xs ${theme === 'dark' ? 'text-blue-400' : 'text-blue-500'}`}>
+                        {attachment.statusText || 'Scraping...'}
+                    </p>
                 )}
                 {attachment.status === 'error' && (
                     <p className={`text-xs ${theme === 'dark' ? 'text-red-400' : 'text-red-500'}`} title={attachment.error}>
@@ -87,11 +87,10 @@ const AttachmentItem = ({ attachment, onRemove, onPreview, theme = 'dark' }) => 
                     <p className={`text-xs ${theme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>
                         {attachment.type === 'image' && formatSize(attachment.size)}
                         {attachment.type === 'pdf' && formatSize(attachment.size)}
-                        {attachment.type === 'text' && `Scraped page, ${formatSize(attachment.size)}`}
+                        {attachment.type === 'text' && `Text data, ${formatSize(attachment.size)}`}
                     </p>
                 )}
             </div>
-            {/* ✅ MODIFIED: Only show remove button if onRemove is provided */}
             {onRemove && (
                 <button
                     type="button"

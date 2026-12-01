@@ -1,7 +1,8 @@
 /* src/AidaWidget/AttachmentModal.jsx */
-import React, { useRef, useState } from 'react';
-import { HiXMark, HiPhoto, HiDocumentText, HiDocument, HiGlobeAlt, HiArrowPath, HiOutlineFolder, HiOutlineComputerDesktop, HiOutlineVideoCamera } from 'react-icons/hi2';
+import React, { useRef, useState, useEffect } from 'react';
+import { HiXMark, HiPhoto, HiDocumentText, HiDocument, HiGlobeAlt, HiArrowPath, HiOutlineFolder, HiOutlineComputerDesktop, HiOutlineVideoCamera, HiClock } from 'react-icons/hi2';
 import { getTextFileAccept } from './utils/fileUtils';
+import { getUrlHistory, removeUrlFromHistory, clearUrlHistory } from './hooks/useAttachments';
 import AttachmentItem from './AttachmentItem';
 import AttachmentPreview from './AttachmentPreview';
 
@@ -31,6 +32,14 @@ const AttachmentModal = ({
     const [urlInput, setUrlInput] = useState('');
     const [activeTab, setActiveTab] = useState('all');
     const [previewingAttachment, setPreviewingAttachment] = useState(null);
+    const [urlHistory, setUrlHistory] = useState([]);
+    const [isUrlFocused, setIsUrlFocused] = useState(false);
+
+    // Refresh the history each time the modal opens so entries added from
+    // the LinkPopover flow (or another surface) show up immediately.
+    useEffect(() => {
+        if (isOpen) setUrlHistory(getUrlHistory());
+    }, [isOpen]);
 
     // A derived state to check if any URL is currently being scraped.
     const isScraping = attachments.some(att => att.status === 'scraping');
@@ -42,6 +51,7 @@ const AttachmentModal = ({
         if (urlInput.trim() && !isScraping) {
             onAddUrl(urlInput);
             setUrlInput('');
+            setIsUrlFocused(false);
         }
     };
 
@@ -147,7 +157,7 @@ const AttachmentModal = ({
                                     <AttachmentItem
                                         key={attachment.id}
                                         attachment={attachment}
-                                        onRemove={onRemove} // ✅ MODIFIED: Pass onRemove directly. The parent now controls if removal is possible.
+                                        onRemove={onRemove}
                                         onPreview={handlePreview}
                                         theme={theme}
                                     />
@@ -239,8 +249,48 @@ const AttachmentModal = ({
                                     )}
                                 </div>
 
-                                {/* URL input */}
+                                {/* URL input with recent-links dropdown */}
                                 <div className="relative flex items-center">
+                                    {isUrlFocused && urlHistory.length > 0 && (
+                                        <div className={`absolute bottom-full left-0 right-0 mb-1 rounded-lg border shadow-xl overflow-hidden z-10 max-h-40 overflow-y-auto custom-scrollbar ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
+                                            <div className={`flex items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider border-b ${isDark ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-100'}`}>
+                                                <span className="flex items-center gap-1"><HiClock className="w-3 h-3" /> Recent links</span>
+                                                <button
+                                                    type="button"
+                                                    onMouseDown={(e) => { e.preventDefault(); clearUrlHistory(); setUrlHistory([]); }}
+                                                    className="underline underline-offset-2 hover:opacity-80 normal-case tracking-normal"
+                                                >
+                                                    Clear
+                                                </button>
+                                            </div>
+                                            {urlHistory.map((url) => (
+                                                <div key={url} className={`group flex items-center gap-1 px-2 ${isDark ? 'hover:bg-gray-700/50' : 'hover:bg-gray-50'}`}>
+                                                    <button
+                                                        type="button"
+                                                        onMouseDown={(e) => { e.preventDefault(); setUrlInput(url); }}
+                                                        className="flex-1 min-w-0 text-left text-xs truncate py-2"
+                                                        title={url}
+                                                    >
+                                                        {url}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onMouseDown={(e) => {
+                                                            e.preventDefault();
+                                                            removeUrlFromHistory(url);
+                                                            setUrlHistory(getUrlHistory());
+                                                        }}
+                                                        className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${isDark ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}
+                                                        aria-label="Remove from history"
+                                                        title="Remove from history"
+                                                    >
+                                                        <HiXMark className="w-3 h-3" />
+                                                    </button>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+
                                     <span className="absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">
                                         {isScraping
                                             ? <HiArrowPath className={`w-5 h-5 animate-spin ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
@@ -253,7 +303,9 @@ const AttachmentModal = ({
                                         value={urlInput}
                                         onChange={(e) => setUrlInput(e.target.value)}
                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddUrl(); } }}
-                                        placeholder="Paste URL to read a webpage"
+                                        onFocus={() => setIsUrlFocused(true)}
+                                        onBlur={() => setIsUrlFocused(false)}
+                                        placeholder="Web page, public GitHub url, or YouTube link"
                                         disabled={isScraping}
                                         className={`w-full text-sm pl-10 pr-20 py-2.5 rounded-lg border ${isDark ? 'bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'} focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed`}
                                     />
