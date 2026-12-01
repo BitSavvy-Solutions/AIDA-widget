@@ -411,6 +411,8 @@ const ChatDisplay = ({
     sessionCreatedAt = null,
     inputRef,
     inputSelectionRef,
+    scrollToMessageId,
+    onMessageScrolled,
 
 }) => {
     const [copiedId, setCopiedId] = useState(null);
@@ -500,6 +502,15 @@ const ChatDisplay = ({
         observer.observe(el);
         return () => observer.disconnect();
     }, [adjustSpacer]);
+
+    // Scrolls the chat to a message requested from outside (e.g. the
+    // attachments modal switching to an earlier message).
+    useEffect(() => {
+        if (!scrollToMessageId) return;
+        const el = messageRefs.current.get(scrollToMessageId);
+        if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        onMessageScrolled?.();
+    }, [scrollToMessageId, onMessageScrolled]);
 
     const computeVisibleBounds = useCallback(() => {
         const container = containerRef.current;
