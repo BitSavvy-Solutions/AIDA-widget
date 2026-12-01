@@ -906,6 +906,15 @@ const AidaWidget = (props) => {
         });
     }, [setMessages]);
 
+    const handleClearMessageAttachments = useCallback(() => {
+        if (!viewingMessageAttachments) return;
+        const messageId = viewingMessageAttachments.id;
+        setMessages((prevMessages) => prevMessages.map((msg) => (
+            msg.id === messageId ? { ...msg, attachments: [], images: [] } : msg
+        )));
+        setViewingMessageAttachments(null);
+    }, [viewingMessageAttachments, setMessages]);
+
     const handleStartEdit = useCallback((message) => {
         setEditingMessageId(message.id);
         setEditDraft(message.text || '');
@@ -1283,33 +1292,27 @@ const AidaWidget = (props) => {
             )}
 
             <AttachmentModal
-                isOpen={isAttachmentModalOpen}
-                onClose={closeAttachmentModal}
-                attachments={attachments}
-                onAddImages={addImageAttachments}
-                onAddPdfs={addPdfAttachments}
-                onAddText={addTextAttachment}
-                onAddFolder={addFolderAttachments}
-                onAddUrl={addUrlAttachment}
-                onAddMedia={handleAddMediaFromModal}
-                onRemove={removeAttachment}
-                onClearAll={clearAttachments}
-                onImagePreview={setImagePreview}
-                theme={baseTheme}
-                onReadPage={features.getPageContext ? handleReadPage : undefined}
-                isReadingPage={isReadingPage}
-            />
-
-            <AttachmentModal
-                isOpen={!!viewingMessageAttachments}
-                onClose={() => setViewingMessageAttachments(null)}
-                attachments={viewingMessageAttachments?.attachments || []}
-                onImagePreview={setImagePreview}
-                theme={baseTheme}
-                isReadOnly={true}
-                onRemove={(attachmentId) => {
-                    if (viewingMessageAttachments) handleRemoveAttachmentFromMessage(viewingMessageAttachments.id, attachmentId);
+                isOpen={isAttachmentModalOpen || !!viewingMessageAttachments}
+                onClose={() => {
+                    closeAttachmentModal();
+                    setViewingMessageAttachments(null);
                 }}
+                attachments={viewingMessageAttachments ? viewingMessageAttachments.attachments : attachments}
+                onAddImages={viewingMessageAttachments ? undefined : addImageAttachments}
+                onAddPdfs={viewingMessageAttachments ? undefined : addPdfAttachments}
+                onAddText={viewingMessageAttachments ? undefined : addTextAttachment}
+                onAddFolder={viewingMessageAttachments ? undefined : addFolderAttachments}
+                onAddUrl={viewingMessageAttachments ? undefined : addUrlAttachment}
+                onAddMedia={viewingMessageAttachments ? undefined : handleAddMediaFromModal}
+                onReadPage={viewingMessageAttachments || !features.getPageContext ? undefined : handleReadPage}
+                isReadingPage={isReadingPage}
+                onRemove={viewingMessageAttachments
+                    ? (attachmentId) => handleRemoveAttachmentFromMessage(viewingMessageAttachments.id, attachmentId)
+                    : removeAttachment}
+                onClearAll={viewingMessageAttachments ? handleClearMessageAttachments : clearAttachments}
+                onImagePreview={setImagePreview}
+                theme={baseTheme}
+                isReadOnly={!!viewingMessageAttachments}
             />
 
             {imagePreview && (

@@ -113,7 +113,7 @@ const AttachmentModal = ({
                         <div className={`flex items-center justify-between p-4 border-b ${borderClasses}`}>
                             <div className="flex items-center gap-3">
                                 <h2 className="text-lg font-semibold">Attachments ({attachments.length})</h2>
-                                {attachments.length > 0 && onClearAll && !isReadOnly && (
+                                {attachments.length > 0 && onClearAll && (
                                     <button
                                         type="button"
                                         onClick={onClearAll}
