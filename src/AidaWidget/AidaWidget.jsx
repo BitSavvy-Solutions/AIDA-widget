@@ -882,9 +882,48 @@ const AidaWidget = (props) => {
     const credits = useCredits(user?.id, lastCost);
     const infoSlides = useInfoSlides({ messages, credits });
 
+    // --- Attachment navigation (prev/next through messages with attachments) ---
+    const [scrollToMessageId, setScrollToMessageId] = useState(null);
+    const clearScrollTarget = useCallback(() => setScrollToMessageId(null), []);
+
+    // User messages carrying at least one attachment, oldest first. The tray
+    // counts as the position after the last one.
+    const messagesWithAttachments = useMemo(
+        () => messages.filter((m) => m.sender === 'user'
+            && ((m.attachments?.length || 0) + (m.images?.length || 0) > 0)),
+        [messages]
+    );
+
     const handleViewAttachments = useCallback((message) => {
         setViewingMessageAttachments(message);
+        setScrollToMessageId(message.id);
     }, []);
+
+    const attachmentNavIndex = viewingMessageAttachments
+        ? messagesWithAttachments.findIndex((m) => m.id === viewingMessageAttachments.id)
+        : messagesWithAttachments.length;
+
+    const attachmentNavLabel = viewingMessageAttachments
+        ? ((viewingMessageAttachments.text || '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Attachments only')
+        : 'Current message';
+
+    const handleNavigateAttachments = useCallback((direction) => {
+        const list = messagesWithAttachments;
+        if (list.length === 0) return;
+        const current = viewingMessageAttachments
+            ? list.findIndex((m) => m.id === viewingMessageAttachments.id)
+            : list.length;
+        const next = current + direction;
+        if (next < 0 || next > list.length) return;
+        if (next === list.length) {
+            // Past the newest message lands back on the current tray.
+            setViewingMessageAttachments(null);
+            const lastMessage = messages[messages.length - 1];
+            if (lastMessage) setScrollToMessageId(lastMessage.id);
+        } else {
+            handleViewAttachments(list[next]);
+        }
+    }, [messagesWithAttachments, viewingMessageAttachments, messages, handleViewAttachments]);
 
     const handleRemoveAttachmentFromMessage = useCallback((messageId, attachmentId) => {
         setMessages((prevMessages) =>
@@ -905,6 +944,15 @@ const AidaWidget = (props) => {
             return prevViewingMsg;
         });
     }, [setMessages]);
+
+    const handleClearMessageAttachments = useCallback(() => {
+        if (!viewingMessageAttachments) return;
+        const messageId = viewingMessageAttachments.id;
+        setMessages((prevMessages) => prevMessages.map((msg) => (
+            msg.id === messageId ? { ...msg, attachments: [], images: [] } : msg
+        )));
+        setViewingMessageAttachments(null);
+    }, [viewingMessageAttachments, setMessages]);
 
     const handleStartEdit = useCallback((message) => {
         setEditingMessageId(message.id);
@@ -1180,6 +1228,8 @@ const AidaWidget = (props) => {
                         sessionCreatedAt={currentSession?.createdAt || currentSession?.created || null}
                         inputRef={inputRef}
                         inputSelectionRef={inputSelectionRef}
+                        scrollToMessageId={scrollToMessageId}
+                        onMessageScrolled={clearScrollTarget}
                     />
                     <MemoizedChatInput
                         handleSendMessage={stableHandleSendMessage}
@@ -1283,33 +1333,31 @@ const AidaWidget = (props) => {
             )}
 
             <AttachmentModal
-                isOpen={isAttachmentModalOpen}
-                onClose={closeAttachmentModal}
-                attachments={attachments}
-                onAddImages={addImageAttachments}
-                onAddPdfs={addPdfAttachments}
-                onAddText={addTextAttachment}
-                onAddFolder={addFolderAttachments}
-                onAddUrl={addUrlAttachment}
-                onAddMedia={handleAddMediaFromModal}
-                onRemove={removeAttachment}
-                onClearAll={clearAttachments}
-                onImagePreview={setImagePreview}
-                theme={baseTheme}
-                onReadPage={features.getPageContext ? handleReadPage : undefined}
-                isReadingPage={isReadingPage}
-            />
-
-            <AttachmentModal
-                isOpen={!!viewingMessageAttachments}
-                onClose={() => setViewingMessageAttachments(null)}
-                attachments={viewingMessageAttachments?.attachments || []}
-                onImagePreview={setImagePreview}
-                theme={baseTheme}
-                isReadOnly={true}
-                onRemove={(attachmentId) => {
-                    if (viewingMessageAttachments) handleRemoveAttachmentFromMessage(viewingMessageAttachments.id, attachmentId);
+                isOpen={isAttachmentModalOpen || !!viewingMessageAttachments}
+                onClose={() => {
+                    closeAttachmentModal();
+                    setViewingMessageAttachments(null);
                 }}
+                attachments={viewingMessageAttachments ? viewingMessageAttachments.attachments : attachments}
+                onAddImages={viewingMessageAttachments ? undefined : addImageAttachments}
+                onAddPdfs={viewingMessageAttachments ? undefined : addPdfAttachments}
+                onAddText={viewingMessageAttachments ? undefined : addTextAttachment}
+                onAddFolder={viewingMessageAttachments ? undefined : addFolderAttachments}
+                onAddUrl={viewingMessageAttachments ? undefined : addUrlAttachment}
+                onAddMedia={viewingMessageAttachments ? undefined : handleAddMediaFromModal}
+                onReadPage={viewingMessageAttachments || !features.getPageContext ? undefined : handleReadPage}
+                isReadingPage={isReadingPage}
+                onRemove={viewingMessageAttachments
+                    ? (attachmentId) => handleRemoveAttachmentFromMessage(viewingMessageAttachments.id, attachmentId)
+                    : removeAttachment}
+                onClearAll={viewingMessageAttachments ? handleClearMessageAttachments : clearAttachments}
+                onImagePreview={setImagePreview}
+                theme={baseTheme}
+                isReadOnly={!!viewingMessageAttachments}
+                navTotal={messagesWithAttachments.length}
+                navIndex={attachmentNavIndex}
+                navLabel={attachmentNavLabel}
+                onNavigate={handleNavigateAttachments}
             />
 
             {imagePreview && (
