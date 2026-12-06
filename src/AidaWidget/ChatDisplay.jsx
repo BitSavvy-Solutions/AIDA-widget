@@ -949,8 +949,8 @@ const ChatDisplay = ({
                     const reasoningTextToShow = hasBakedInReasoning ? message.reasoning : (liveReasoning?.text || '');
 
                     const showThinkingDots = isBotLoading && !showReasoning && trimmedText === '' && !hasImages && !message.error;
-                    const hideBotMessage = isBot && !isBotLoading && trimmedText === '' && !hasBakedInReasoning && !message.error;
-
+                    const hideBotMessage = isBot && !isBotLoading && trimmedText === ''
+                        && !hasBakedInReasoning && !message.error && !hasImages;
                     const isMessageActive = index >= activeStartIndex;
                     const opacityClass = isMessageActive ? 'opacity-100' : 'opacity-40 grayscale transition-all duration-500';
 
