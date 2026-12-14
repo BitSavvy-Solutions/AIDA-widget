@@ -1,8 +1,10 @@
 /* src/AidaWidget/EmbedModal.jsx */
 import React, { useState, useEffect } from 'react';
 import { HiXMark, HiArrowTopRightOnSquare, HiExclamationTriangle } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const EmbedModal = ({ url, isOpen, onClose, theme = 'dark' }) => {
+    const { t } = useAppTranslation('AIDA');
     const [isLoading, setIsLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
 
@@ -90,7 +92,7 @@ const EmbedModal = ({ url, isOpen, onClose, theme = 'dark' }) => {
                             rel="noopener noreferrer"
                             className={`p-1.5 rounded hover:bg-opacity-10 transition-colors ${isDark ? 'text-gray-400 hover:bg-white' : 'text-gray-500 hover:bg-black'
                                 }`}
-                            title="Open in new tab"
+                            title={t('embed.openNewTabTitle')}
                         >
                             <HiArrowTopRightOnSquare className="w-4 h-4" />
                         </a>
@@ -115,9 +117,9 @@ const EmbedModal = ({ url, isOpen, onClose, theme = 'dark' }) => {
                     {loadError ? (
                         <div className="absolute inset-0 flex flex-col items-center justify-center text-center p-6 z-20 bg-gray-900 text-gray-300">
                             <HiExclamationTriangle className="w-12 h-12 text-yellow-500 mb-4" />
-                            <h4 className="text-lg font-semibold mb-2">Cannot Embed This Site</h4>
+                            <h4 className="text-lg font-semibold mb-2">{t('embed.cannotEmbed')}</h4>
                             <p className="max-w-md text-sm text-gray-400 mb-6">
-                                This website ({new URL(url).hostname}) prevents itself from being displayed in a window (X-Frame-Options).
+                                {t('embed.xFrameBlocked', { host: new URL(url).hostname })}
                             </p>
                             <a
                                 href={url}
@@ -125,7 +127,7 @@ const EmbedModal = ({ url, isOpen, onClose, theme = 'dark' }) => {
                                 rel="noopener noreferrer"
                                 className="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-sm font-medium transition-colors"
                             >
-                                Open in New Tab Instead
+                                {t('embed.openNewTabInstead')}
                             </a>
                         </div>
                     ) : (

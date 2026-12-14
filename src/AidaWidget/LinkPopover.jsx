@@ -6,6 +6,8 @@ import {
     HiPaperClip,
     HiInformationCircle,
 } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
+
 const LinkPopover = ({
     url,
     onScrape,
@@ -18,6 +20,7 @@ const LinkPopover = ({
     onOpenChange,
     title,
 }) => {
+    const { t } = useAppTranslation('AIDA');
     const isControlled = typeof open !== 'undefined';
     const [internalOpen, setInternalOpen] = useState(false);
     const isOpen = isControlled ? open : internalOpen;
@@ -117,7 +120,7 @@ const LinkPopover = ({
                     aria-haspopup="dialog"
                     aria-expanded={isOpen}
                     className="inline cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid transition-[text-decoration]"
-                    title="Click for link options"
+                    title={t('linkPopover.clickForOptions')}
                 >
                     {children}
                 </span>
@@ -130,7 +133,7 @@ const LinkPopover = ({
                     <div
                         ref={popoverRef}
                         role="dialog"
-                        aria-label={title || (url ? 'Link options' : 'Options')}
+                        aria-label={title || (url ? t('linkPopover.linkOptions') : t('linkPopover.options'))}
                         className={`fixed z-[99999] w-60 rounded-xl overflow-hidden shadow-2xl border ${
                             isDark
                                 ? 'bg-gray-800 border-gray-700 text-gray-100'
@@ -147,7 +150,7 @@ const LinkPopover = ({
                             }`}
                             title={url || title}
                         >
-                            {url || title || 'Options'}
+                            {url || title || t('linkPopover.options')}
                         </div>
 
                         {actions ? (
@@ -192,7 +195,7 @@ const LinkPopover = ({
                                         }}
                                     >
                                         <HiInformationCircle className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                        <span>Open here</span>
+                                        <span>{t('linkPopover.openHere')}</span>
                                     </button>
                                 )}
 
@@ -210,7 +213,7 @@ const LinkPopover = ({
                                     }}
                                 >
                                     <HiArrowTopRightOnSquare className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                    <span>Open in new tab</span>
+                                    <span>{t('linkPopover.openNewTab')}</span>
                                 </button>
 
                                 {onScrape && (
@@ -228,7 +231,7 @@ const LinkPopover = ({
                                         }}
                                     >
                                         <HiPaperClip className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                        <span>Fetch &amp; attach content</span>
+                                        <span>{t('linkPopover.fetchAttach')}</span>
                                     </button>
                                 )}
                             </>

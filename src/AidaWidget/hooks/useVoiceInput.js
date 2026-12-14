@@ -2,6 +2,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { convertToAudio, unloadFfmpeg } from '../utils/ffmpegClient';
 import { isServerSupportedAudio } from '../utils/fileUtils';
+import { tApp } from '../i18n/tApp';
 
 const MAX_RECORDING_SECONDS = 600;
 const WARNING_THRESHOLD_SECONDS = 540;
@@ -208,7 +209,10 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
 
     const addVideoFile = useCallback((file) => {
         if (file.size > MAX_MEDIA_BYTES) {
-            alert(`"${file.name}" is too large to convert in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
+            alert(tApp('AIDA', 'hooks.voice.tooLargeConvert', {
+                name: file.name,
+                limit: Math.round(MAX_MEDIA_BYTES / (1024 * 1024)),
+            }));
             return;
         }
         const id = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -238,7 +242,10 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
      */
     const addAudioFile = useCallback((file) => {
         if (file.size > MAX_MEDIA_BYTES) {
-            alert(`"${file.name}" is too large to process in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
+            alert(tApp('AIDA', 'hooks.voice.tooLarge', {
+                name: file.name,
+                limit: Math.round(MAX_MEDIA_BYTES / (1024 * 1024)),
+            }));
             return;
         }
 
@@ -348,7 +355,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             recorder.start();
         } catch (err) {
             console.error("Microphone access error:", err);
-            alert("Could not access the microphone. Please check your browser permissions.");
+            alert(tApp('AIDA', 'hooks.voice.micError'));
         }
     }, [transcribeAudioBlob, stopRecording]);
 

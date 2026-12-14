@@ -1,10 +1,12 @@
 /* src/AidaWidget/ContextSelector.jsx */
 import React, { useRef, useState, useEffect } from 'react';
 import { HiOutlineQueueList, HiCheck } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const PRESETS = [2, 5, 10, 20, 50, 1000]; // 1000 represents "ALL"
 
 const ContextSelector = ({ value, onChange, theme = 'dark' }) => {
+    const { t } = useAppTranslation('AIDA');
     const [isOpen, setIsOpen] = useState(false);
     const [isDragging, setIsDragging] = useState(false);
     const startY = useRef(0);
@@ -29,7 +31,7 @@ const ContextSelector = ({ value, onChange, theme = 'dark' }) => {
     }, [isOpen]);
 
     const isAll = value >= 1000;
-    const displayValue = isAll ? "ALL" : value;
+    const displayValue = isAll ? t('context.all') : value;
 
     // --- LOGIC: The "Tumbler" Math ---
     const adjustValue = (direction) => {
@@ -89,19 +91,16 @@ const ContextSelector = ({ value, onChange, theme = 'dark' }) => {
     // --- STYLES ---
     const isDark = theme === 'dark';
 
-    // ✅ UPDATED: Much brighter text and distinct background/border
     const baseClass = isDark
         ? 'text-gray-200 bg-white/5 border-white/10 hover:bg-white/10 hover:text-white hover:border-white/20 shadow-sm'
         : 'text-gray-700 bg-white border-gray-200 hover:bg-gray-50 hover:text-gray-900 shadow-sm';
 
-    // ✅ UPDATED: Active state overrides the base style clearly
     const activeClass = isAll
         ? (isDark ? '!text-blue-300 !bg-blue-500/20 !border-blue-500/40' : '!text-blue-600 !bg-blue-50 !border-blue-200')
         : '';
 
     return (
         <div className="relative" ref={menuRef}>
-            {/* The Pill Trigger */}
             {/* The Pill Trigger */}
             <div
                 className={`
@@ -120,7 +119,7 @@ const ContextSelector = ({ value, onChange, theme = 'dark' }) => {
                 // Click to open menu (if not dragging)
                 onClick={() => !isDragging && setIsOpen(!isOpen)}
 
-                title="Scroll or drag up/down to change context limit"
+                title={t('context.title')}
             >
                 <HiOutlineQueueList className="w-4 h-4 opacity-80" />
                 <span className="text-xs font-bold font-mono min-w-[1.2rem] text-center">
@@ -142,13 +141,13 @@ const ContextSelector = ({ value, onChange, theme = 'dark' }) => {
                                         : (isDark ? 'text-gray-300 hover:bg-gray-700 hover:text-white' : 'text-gray-700 hover:bg-gray-50')
                                     }`}
                             >
-                                <span>{preset === 1000 ? "ALL History" : `${preset} msgs`}</span>
+                                <span>{preset === 1000 ? t('context.allHistory') : t('context.msgs', { n: preset })}</span>
                                 {isSelected && <HiCheck className="w-3 h-3" />}
                             </button>
                         );
                     })}
                     <div className={`px-2 py-1.5 text-[10px] text-center uppercase tracking-wider border-b font-semibold ${isDark ? 'bg-gray-900/50 text-gray-500 border-gray-700' : 'bg-gray-50 text-gray-400 border-gray-100'}`}>
-                        Context Limit
+                        {t('context.label')}
                     </div>
                 </div>
             )}

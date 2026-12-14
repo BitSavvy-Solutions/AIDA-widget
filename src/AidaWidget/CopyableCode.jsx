@@ -1,6 +1,7 @@
 /* src/AidaWidget/CopyableCode.jsx */
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { HiClipboard, HiCheck } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 /**
  * Click-to-copy code snippet.
@@ -12,6 +13,7 @@ import { HiClipboard, HiCheck } from 'react-icons/hi2';
  * Both confirm with a check icon and a brief "Copied!" tooltip.
  */
 const CopyableCode = ({ text, isDark, block = false, className = '' }) => {
+    const { t } = useAppTranslation('AIDA');
     const [copied, setCopied] = useState(false);
     const resetTimerRef = useRef(null);
 
@@ -57,8 +59,8 @@ const CopyableCode = ({ text, isDark, block = false, className = '' }) => {
                 <button
                     type="button"
                     onClick={handleCopy}
-                    title={`Copy "${text}"`}
-                    aria-label={`Copy ${text} to clipboard`}
+                    title={t('copyable.copyTitle', { text })}
+                    aria-label={t('copyable.copyAria', { text })}
                     className={`shrink-0 p-1 rounded transition-colors ${
                         copied
                             ? 'text-emerald-400'
@@ -76,7 +78,7 @@ const CopyableCode = ({ text, isDark, block = false, className = '' }) => {
                                 : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
                         }`}
                     >
-                        Copied!
+                        {t('copyable.copied')}
                     </span>
                 )}
             </div>
@@ -88,8 +90,8 @@ const CopyableCode = ({ text, isDark, block = false, className = '' }) => {
             <button
                 type="button"
                 onClick={handleCopy}
-                title={`Click to copy "${text}"`}
-                aria-label={`Copy ${text} to clipboard`}
+                title={t('copyable.copyTitle', { text })}
+                aria-label={t('copyable.copyAria', { text })}
                 className={`font-mono inline-flex items-center gap-1 px-1.5 py-0.5 rounded transition-colors ${
                     copied
                         ? (isDark ? 'bg-emerald-500/20 text-emerald-300' : 'bg-emerald-100 text-emerald-700')
@@ -111,7 +113,7 @@ const CopyableCode = ({ text, isDark, block = false, className = '' }) => {
                             : 'bg-emerald-50 text-emerald-600 border border-emerald-200'
                     }`}
                 >
-                    Copied!
+                    {t('copyable.copied')}
                 </span>
             )}
         </span>
