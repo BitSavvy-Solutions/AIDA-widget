@@ -1,5 +1,6 @@
 // src/AidaWidget/AidaWidget.jsx
 import React, { useState, useEffect, useCallback, useMemo, useRef, memo } from 'react';
+import { HiExclamationTriangle } from 'react-icons/hi2';
 import SevenSegmentDisplay from './SevenSegmentDisplay';
 import ChatHeader from './ChatHeader';
 import ChatDisplay from './ChatDisplay';
@@ -24,6 +25,7 @@ import {
     useChatHistory,
     useChatAPI,
     useVoiceInput,
+    LARGE_MEDIA_BYTES,
     useCountdown,
     useAttachments,
     useDisplayAnimation,
@@ -475,7 +477,12 @@ const AidaWidget = (props) => {
     const handleConfirmMediaConversion = useCallback(() => {
         if (pendingMediaFiles) {
             pendingMediaFiles.forEach((file) => (
-                isVideoFile(file) ? addVideoFile(file) : addAudioFile(file)
+                isVideoFile(file)
+                    // The conversion dialog already carries the large-video
+                    // warning, so the per-file confirm inside useVoiceInput
+                    // is skipped on this path. Audio files are never gated.
+                    ? addVideoFile(file, { sizeWarningAcknowledged: true })
+                    : addAudioFile(file)
             ));
         }
         setPendingMediaFiles(null);
@@ -1122,6 +1129,12 @@ const AidaWidget = (props) => {
 
     const containerClasses = `flex flex-col relative aida-widget-shell ${isClosing ? 'animate-collapse-chat' : 'animate-expand-chat'} ${isResizing ? 'aida-widget-shell--active' : ''} border-l ${isFullscreen ? 'w-full h-full aida-widget-shell--fullscreen' : 'h-full aida-widget-shell--docked'}`;
 
+    // Videos in the pending batch that exceed the stability threshold; drives
+    // the red warning in the conversion dialog.
+    const oversizedVideos = (pendingMediaFiles || []).filter(
+        (file) => isVideoFile(file) && file.size > LARGE_MEDIA_BYTES
+    );
+
     return (
         <div className="aida-scope">
             <style>{`
@@ -1427,6 +1440,21 @@ const AidaWidget = (props) => {
                         <p className={`text-xs leading-relaxed ${baseTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
                             Conversion runs locally in your browser. A one-time ~30 MB converter is downloaded and freed after use.
                         </p>
+                        {oversizedVideos.length > 0 && (
+                            <div className={`mt-2 flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-relaxed ${baseTheme === 'dark' ? 'bg-red-500/10 border-red-500/30 text-red-300' : 'bg-red-50 border-red-200 text-red-600'}`}>
+                                <HiExclamationTriangle className="w-4 h-4 shrink-0 mt-0.5" />
+                                <div className="space-y-1">
+                                    {oversizedVideos.map((file) => (
+                                        <p key={file.name}>
+                                            <span className="font-semibold">"{file.name}"</span> is{' '}
+                                            {Math.round(file.size / (1024 * 1024))} MB. Converting a video this
+                                            large runs entirely in this browser tab and can destabilize or
+                                            crash it.
+                                        </p>
+                                    ))}
+                                </div>
+                            </div>
+                        )}
                         <div className="mt-4 flex justify-end gap-2">
                             <button
                                 type="button"

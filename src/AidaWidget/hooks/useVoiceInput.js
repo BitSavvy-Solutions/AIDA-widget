@@ -5,7 +5,27 @@ import { isServerSupportedAudio } from '../utils/fileUtils';
 
 const MAX_RECORDING_SECONDS = 600;
 const WARNING_THRESHOLD_SECONDS = 540;
-const MAX_MEDIA_BYTES = 250 * 1024 * 1024;
+
+// Videos above this size are warned about instead of blocked: converting
+// hundreds of megabytes of video in the browser can destabilize the tab,
+// but the user may still want to try. If the converter runs out of memory,
+// the failure surfaces as an error pill on the capsule rather than a hang.
+// Audio files are never gated: they either upload directly or convert the
+// same way, and the user decides.
+export const LARGE_MEDIA_BYTES = 250 * 1024 * 1024;
+
+/**
+ * Gate for oversized video files. Returns true when processing may continue:
+ * the file is under the threshold, the caller already surfaced a warning
+ * (sizeWarningAcknowledged), or the user accepts the stability risk.
+ */
+const shouldProcessLargeVideo = (file, { sizeWarningAcknowledged = false } = {}) => (
+    file.size <= LARGE_MEDIA_BYTES ||
+    sizeWarningAcknowledged ||
+    window.confirm(
+        `"${file.name}" is ${Math.round(file.size / (1024 * 1024))} MB. Converting a video this large runs entirely in this browser tab and can destabilize or crash it. Continue anyway?`
+    )
+);
 
 // Transcribes (or translates) an audio blob fully on-device via the Prompt API.
 // The blob is decoded to an AudioBuffer, which is the accepted audio value type.
@@ -206,11 +226,10 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
         }
     }, [transcribeAudioBlob]);
 
-    const addVideoFile = useCallback((file) => {
-        if (file.size > MAX_MEDIA_BYTES) {
-            alert(`"${file.name}" is too large to convert in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
-            return;
-        }
+    const addVideoFile = useCallback((file, options = {}) => {
+        // Only videos carry the large-file warning; audio is never gated.
+        if (!shouldProcessLargeVideo(file, options)) return;
+
         const id = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
         setRecordings(prev => [...prev, {
             id,
@@ -234,14 +253,10 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
      * microphone recording: pill in the input, straight to transcription.
      * Anything else is converted to mp3 on-device first, reusing the video
      * conversion pipeline (the confirm dialog in AidaWidget gates the
-     * one-time FFmpeg download).
+     * one-time FFmpeg download). No size checks: audio of any size is
+     * processed as-is.
      */
     const addAudioFile = useCallback((file) => {
-        if (file.size > MAX_MEDIA_BYTES) {
-            alert(`"${file.name}" is too large to process in the browser (limit ${Math.round(MAX_MEDIA_BYTES / (1024 * 1024))} MB).`);
-            return;
-        }
-
         if (isServerSupportedAudio(file)) {
             const id = `rec-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
             const url = URL.createObjectURL(file);
