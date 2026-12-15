@@ -35,6 +35,7 @@ import {
 import { CHAT_URL, TRANSCRIPTION_URL, MODELS_URL } from './utils/apiConfig';
 import { getSupportedEfforts, getDefaultEffort, resolveEffort, buildReasoningConfig } from './utils/reasoning';
 import { useAppTranslation } from './i18n/hooks/useAppTranslation';
+import i18n from './i18n';
 
 // Memoized so the input subtree is skipped on every streaming token.
 const MemoizedChatInput = memo(ChatInput);
@@ -57,7 +58,7 @@ const describePendingMedia = (files, t) => {
     const parts = [];
     if (videos > 0) parts.push(t('widget.mediaConversion.videoFile', { count: videos }));
     if (audios > 0) parts.push(t('widget.mediaConversion.audioFile', { count: audios }));
-    return parts.join(' and ');
+    return parts.join(t('widget.mediaConversion.listJoiner'));
 };
 
 const DEFAULT_MODELS = [
@@ -396,6 +397,14 @@ const AidaWidget = (props) => {
     const inputSelectionRef = useRef(null);
     const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
     const siteLanguage = language || 'en';
+
+    // The language prop previously only drove RTL + speech; sync it to i18next
+    // so every t() call follows it too. 'ar-EG'/'ar-SA' etc. resolve to 'ar'.
+    useEffect(() => {
+        if (i18n.language !== siteLanguage) {
+            i18n.changeLanguage(siteLanguage);
+        }
+    }, [siteLanguage]);
 
     const { isOpen, isClosing, isFullscreen, theme, setTheme, setIsFullscreen, toggleChatVisibility } = useWidgetState();
     const { messages, setMessages, getSanitizedMessages, loadMessagesForSession } = useChatMessages(memoryAdapter);
@@ -907,8 +916,8 @@ const AidaWidget = (props) => {
         : messagesWithAttachments.length;
 
     const attachmentNavLabel = viewingMessageAttachments
-        ? ((viewingMessageAttachments.text || '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Attachments only')
-        : 'Current message';
+        ? ((viewingMessageAttachments.text || '').trim().replace(/\s+/g, ' ').slice(0, 60) || t('attachments.attachmentsOnly'))
+        : t('attachments.currentMessage');
 
     const handleNavigateAttachments = useCallback((direction) => {
         const list = messagesWithAttachments;
@@ -1126,7 +1135,7 @@ const AidaWidget = (props) => {
     const containerClasses = `flex flex-col relative aida-widget-shell ${isClosing ? 'animate-collapse-chat' : 'animate-expand-chat'} ${isResizing ? 'aida-widget-shell--active' : ''} border-l ${isFullscreen ? 'w-full h-full aida-widget-shell--fullscreen' : 'h-full aida-widget-shell--docked'}`;
 
     return (
-        <div className="aida-scope">
+        <div className="aida-scope" dir={siteLanguage === 'ar' ? 'rtl' : 'ltr'} lang={siteLanguage}>
             <style>{`
                 .aida-scope {
                     --aida-primary: ${selectedThemeObj.primary};

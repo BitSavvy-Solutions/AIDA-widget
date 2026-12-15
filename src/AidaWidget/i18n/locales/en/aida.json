@@ -246,6 +246,8 @@
     "attachments": {
       "count": "Attachments ({{count}})",
       "current": "Current",
+      "currentMessage": "Current message",
+      "attachmentsOnly": "Attachments only",
       "olderTitle": "Older message with attachments",
       "prevAria": "Previous message with attachments",
       "newerTitle": "Newer message with attachments",
@@ -450,6 +452,7 @@
         "multiBody": "{{summary}} can't be transcribed directly. Convert them to a supported audio format on this device and transcribe them?",
         "localNote": "Conversion runs locally in your browser. A one-time ~30 MB converter is downloaded and freed after use.",
         "confirm": "Convert & Transcribe",
+        "listJoiner": " and ",
         "videoFile_one": "{{count}} video file",
         "videoFile_other": "{{count}} video files",
         "audioFile_one": "{{count}} audio file",

@@ -278,6 +278,12 @@
   cursor: pointer;
 }
 
+/* ===== RTL: mirror the floating scroll buttons ===== */
+[dir='rtl'] .aida-scope .absolute.right-4 {
+  right: auto;
+  left: 1rem;
+}
+
 /* ===== ChatDisplay media queries ===== */
 @media (max-width: 1024px) {
   .bot-message {
