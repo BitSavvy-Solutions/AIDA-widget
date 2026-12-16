@@ -1,5 +1,5 @@
 /* src/AidaWidget/LinkPopover.jsx */
-import React, { useState, useCallback, useRef, useEffect } from 'react';
+import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import {
     HiArrowTopRightOnSquare,
@@ -33,6 +33,18 @@ const LinkPopover = ({
     const triggerRef = useRef(null);
     const popoverRef = useRef(null);
     const isDark = theme === 'dark';
+
+    // The popover is portaled to document.body, which sits outside the
+    // .aida-scope element that carries dir="rtl". Read the direction from
+    // the scope (falling back to the document) so the portaled popover
+    // renders with the same direction as the rest of the widget.
+    const dir = useMemo(() => {
+        if (typeof document === 'undefined') return 'ltr';
+        const scope = document.querySelector('.aida-scope');
+        return scope?.getAttribute('dir')
+            || document.documentElement.getAttribute('dir')
+            || 'ltr';
+    }, []);
 
     const getAnchorEl = useCallback(
         () => externalAnchorRef?.current || triggerRef.current,
@@ -133,6 +145,7 @@ const LinkPopover = ({
                     <div
                         ref={popoverRef}
                         role="dialog"
+                        dir={dir}
                         aria-label={title || (url ? t('linkPopover.linkOptions') : t('linkPopover.options'))}
                         className={`fixed z-[99999] w-60 rounded-xl overflow-hidden shadow-2xl border ${
                             isDark

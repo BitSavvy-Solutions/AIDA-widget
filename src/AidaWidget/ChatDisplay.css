@@ -188,6 +188,9 @@
 .user-message table {
   width: 100%;
   border-collapse: collapse;
+  margin-top: 0.5rem;
+  overflow-x: auto;
+  display: block; 
 }
 
 .bot-message .table-scroll,
@@ -279,7 +282,7 @@
 }
 
 /* ===== RTL: mirror the floating scroll buttons ===== */
-[dir='rtl'] .aida-scope .absolute.right-4 {
+[dir='rtl'].aida-scope .absolute.right-4 {
   right: auto;
   left: 1rem;
 }

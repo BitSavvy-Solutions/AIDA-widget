@@ -83,6 +83,7 @@
 .digits-container {
   display: flex;
   position: relative;
+  direction: ltr;
 }
 
 .absolute-colon {
@@ -96,4 +97,9 @@
   flex-direction: column;
   justify-content: space-around;
   align-items: center;
+}
+
+
+.header-info-display {
+  direction: ltr;
 }
