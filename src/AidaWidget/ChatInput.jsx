@@ -1813,7 +1813,7 @@ const ChatInput = ({
                     onBlur={saveInputSelection}
                     onPaste={handlePaste}
                     data-placeholder={translations?.inputPlaceholder || t('chat.placeholder')}
-                    dir={siteLanguage === 'ar' ? 'rtl' : 'ltr'}
+                    dir="auto"
                     className="aida-input-textarea flex-1 bg-transparent px-0 py-1 resize-none focus:outline-none custom-scrollbar overflow-y-auto whitespace-pre-wrap leading-tight min-h-[32px] max-h-[200px]"
                     style={{ overflowY: 'auto', overflowX: 'hidden', color: 'inherit' }}
                 />
