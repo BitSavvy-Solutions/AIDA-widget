@@ -2,14 +2,12 @@
 import React, { useState } from 'react';
 import { HiXMark, HiClipboard, HiCheck, HiArrowDownTray, HiOutlineShare } from 'react-icons/hi2';
 import { marked } from 'marked';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 /**
  * Modal for sharing or exporting the current conversation.
  * Supports plain text copy, markdown copy, and PDF via the browser print dialog.
  */
 const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', theme = 'dark' }) => {
-    const { t } = useAppTranslation('AIDA');
     const [includeUserMessages, setIncludeUserMessages] = useState(true);
     const [includeAiMessages, setIncludeAiMessages] = useState(true);
     const [copiedFormat, setCopiedFormat] = useState(null);
@@ -18,9 +16,7 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
 
     const isDark = theme === 'dark';
 
-    // "New Chat" is the internal sentinel used by ChatHeader/AidaWidget;
-    // only its exported fallback label is localized.
-    const title = (sessionTitle && sessionTitle !== 'New Chat') ? sessionTitle : t('share.defaultTitle');
+    const title = (sessionTitle && sessionTitle !== 'New Chat') ? sessionTitle : 'Chat Conversation';
     const exportDate = new Date().toLocaleString(undefined, {
         year: 'numeric', month: 'long', day: 'numeric',
         hour: '2-digit', minute: '2-digit',
@@ -39,19 +35,19 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
 
     // Plain text output
     const buildPlainText = () => {
-        const lines = [title, t('share.exportedAt', { date: exportDate }), ''];
+        const lines = [title, `Exported: ${exportDate}`, ''];
 
         filteredMessages.forEach((m, idx) => {
             if (m.sender === 'user') {
                 lines.push('***');
-                lines.push(t('share.humanLabel'));
+                lines.push('Human::');
                 if ((m.text || '').trim()) lines.push(m.text.trim());
-                if ((m.images || []).length > 0) lines.push(t('share.imagesAttached', { count: m.images.length }));
+                if ((m.images || []).length > 0) lines.push(`[${m.images.length} image(s) attached]`);
                 lines.push('***');
                 lines.push('***');
             } else {
                 if ((m.text || '').trim()) lines.push(m.text.trim());
-                if ((m.images || []).length > 0) lines.push(t('share.imagesAttached', { count: m.images.length }));
+                if ((m.images || []).length > 0) lines.push(`[${m.images.length} image(s) attached]`);
             }
 
             if (idx < filteredMessages.length - 1) {
@@ -66,14 +62,14 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
     const buildMarkdown = () => {
         const lines = [
             `# ${title}`,
-            `*${t('share.exportedOn', { date: exportDate })}*`,
+            `*Exported on ${exportDate}*`,
             '',
         ];
 
         filteredMessages.forEach((m, idx) => {
             if (m.sender === 'user') {
                 lines.push('***');
-                lines.push(`**${t('share.humanLabel')}**`);
+                lines.push('**Human::**');
                 lines.push('');
                 
                 if ((m.text || '').trim()) {
@@ -83,7 +79,7 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                 }
                 
                 if ((m.images || []).length > 0) {
-                    lines.push(`> *${t('share.imagesAttached', { count: m.images.length })}*`);
+                    lines.push(`> *[${m.images.length} image(s) attached]*`);
                 }
                 
                 lines.push('');
@@ -91,7 +87,7 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                 lines.push('***');
             } else {
                 if ((m.text || '').trim()) lines.push(m.text.trim());
-                if ((m.images || []).length > 0) lines.push(`\n*${t('share.imagesAttached', { count: m.images.length })}*`);
+                if ((m.images || []).length > 0) lines.push(`\n*[${m.images.length} image(s) attached]*`);
             }
 
             lines.push('');
@@ -248,7 +244,7 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
             className="fixed inset-0 z-[70] flex items-center justify-center px-4"
             role="dialog"
             aria-modal="true"
-            aria-label={t('share.title')}
+            aria-label="Share conversation"
         >
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
@@ -261,13 +257,13 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                 <div className={`flex items-center justify-between px-5 py-4 border-b ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
                     <div className="flex items-center gap-2">
                         <HiOutlineShare className="w-4 h-4 opacity-60" />
-                        <h3 className="text-sm font-semibold">{t('share.title')}</h3>
+                        <h3 className="text-sm font-semibold">Share Conversation</h3>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         className={`p-1 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
-                        aria-label={t('common.close')}
+                        aria-label="Close"
                     >
                         <HiXMark className="w-4 h-4" />
                     </button>
@@ -277,29 +273,29 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                     {/* Filter toggles */}
                     <div className="space-y-3">
                         <p className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                            {t('share.include')}
+                            Include
                         </p>
                         <Toggle
                             checked={includeUserMessages}
                             onChange={setIncludeUserMessages}
-                            label={t('share.yourMessages')}
+                            label="Your messages"
                         />
                         <Toggle
                             checked={includeAiMessages}
                             onChange={setIncludeAiMessages}
-                            label={t('share.aidaResponses')}
+                            label="Aida responses"
                         />
                     </div>
 
                     {/* Export buttons */}
                     <div className={`pt-4 border-t space-y-2 ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
                         <p className={`text-[10px] font-bold uppercase tracking-wider mb-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                            {t('share.exportAs')}
+                            Export as
                         </p>
 
                         {[
-                            { format: 'text',     label: t('share.copyPlainText') },
-                            { format: 'markdown', label: t('share.copyMarkdown') },
+                            { format: 'text',     label: 'Copy plain text' },
+                            { format: 'markdown', label: 'Copy as markdown' },
                         ].map(({ format, label }) => (
                             <button
                                 key={format}
@@ -319,7 +315,7 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                                 {copiedFormat === format && (
                                     <span className="flex items-center gap-1 text-xs font-normal text-green-400">
                                         <HiCheck className="w-3.5 h-3.5" />
-                                        {t('common.copied')}
+                                        Copied
                                     </span>
                                 )}
                             </button>
@@ -336,13 +332,13 @@ const ShareModal = ({ isOpen, onClose, messages = [], sessionTitle = 'Chat', the
                             }`}
                         >
                             <HiArrowDownTray className="w-4 h-4 opacity-50" />
-                            {t('share.downloadPdf')}
+                            Download as PDF
                         </button>
                     </div>
 
                     {!hasContent && (
                         <p className={`text-xs text-center pb-1 ${isDark ? 'text-gray-600' : 'text-gray-400'}`}>
-                            {t('share.nothingToExport')}
+                            Nothing to export with the current filters.
                         </p>
                     )}
                 </div>

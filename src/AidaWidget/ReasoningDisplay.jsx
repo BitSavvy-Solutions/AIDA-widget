@@ -1,10 +1,8 @@
 /* src/AidaWidget/ReasoningDisplay.jsx */
 import React, { useState, useEffect, useRef } from 'react';
 import { HiOutlineLightBulb, HiChevronDown } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const ReasoningDisplay = ({ text, theme = 'dark', isLive, startTime, finalDuration }) => {
-    const { t } = useAppTranslation('AIDA');
     const [isExpanded, setIsExpanded] = useState(false);
     const [elapsedSeconds, setElapsedSeconds] = useState(0);
     const intervalRef = useRef(null);
@@ -42,13 +40,13 @@ const ReasoningDisplay = ({ text, theme = 'dark', isLive, startTime, finalDurati
 
     const getTitle = () => {
         if (isLive) {
-            return t('reasoning.display.liveTitle', { seconds: elapsedSeconds });
+            return `AI is reasoning for ${elapsedSeconds}s...`;
         }
         if (typeof finalDuration === 'number') {
-            return t('reasoning.display.finalTitle', { seconds: Math.round(finalDuration) });
+            return `AI reasoned for ${Math.round(finalDuration)}s`;
         }
         // Fallback for older messages that don't have duration data
-        return t('reasoning.display.fallbackTitle');
+        return 'Agent Reasoning';
     };
 
     const isDark = theme === 'dark';

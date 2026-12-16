@@ -1,11 +1,8 @@
 /* src/AidaWidget/AttachmentButton.jsx */
 import React from 'react';
 import { HiPaperClip } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const AttachmentButton = ({ count = 0, onClick, disabled = false, theme = 'dark' }) => {
-    const { t } = useAppTranslation('AIDA');
-
     const buttonClasses = theme === 'dark' 
         ? 'bg-gray-700 hover:bg-gray-600' 
         : 'bg-gray-900 hover:bg-gray-700';
@@ -20,8 +17,8 @@ const AttachmentButton = ({ count = 0, onClick, disabled = false, theme = 'dark'
             onClick={onClick}
             disabled={disabled}
             className={`relative ml-2 p-2 rounded-full text-white transition-opacity disabled:opacity-50 ${buttonClasses}`}
-            aria-label={t('chat.attachments')}
-            title={t('chat.attachmentsTitle')}
+            aria-label="Manage attachments"
+            title="Attachments"
         >
             <HiPaperClip className="w-5 h-5" />
             {count > 0 && (

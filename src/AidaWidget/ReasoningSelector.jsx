@@ -1,25 +1,21 @@
 /* src/AidaWidget/ReasoningSelector.jsx */
 import React, { useState, useRef, useEffect } from 'react';
 import { HiChevronDown } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
+
+const LABELS = { none: 'None', minimal: 'Minimal', low: 'Low', medium: 'Medium', high: 'High', xhigh: 'Extra High', max: 'Max' };
+// The toolbar is narrow, so the pill itself shows a short form
+const SHORT_LABELS = { none: 'Off', minimal: 'Min', low: 'Low', medium: 'Med', high: 'High', xhigh: 'XHigh', max: 'Max' };
 
 const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+// A null value means no effort is sent and the model decides
+const getLabel = (effort) => (effort ? LABELS[effort] || capitalize(effort) : 'Model default');
+const getShortLabel = (effort) => (effort ? SHORT_LABELS[effort] || capitalize(effort) : 'Auto');
 
 // When efforts is empty, the selector still renders a non-interactive pill that
 // just shows "Auto" and cannot be clicked to open a dropdown.
 const ReasoningSelector = ({ efforts = [], value, defaultEffort = null, isDefault = true, onChange }) => {
-    const { t } = useAppTranslation('AIDA');
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
-
-    // Labels resolve through aida.json (reasoning.effort.* / reasoning.short.*);
-    // unknown efforts fall back to the capitalized raw value.
-    const getLabel = (effort) => (
-        effort ? t(`reasoning.effort.${effort}`, { defaultValue: capitalize(effort) }) : t('reasoning.modelDefault')
-    );
-    const getShortLabel = (effort) => (
-        effort ? t(`reasoning.short.${effort}`, { defaultValue: capitalize(effort) }) : t('reasoning.auto')
-    );
 
     useEffect(() => {
         if (!isOpen) return;
@@ -52,8 +48,8 @@ const ReasoningSelector = ({ efforts = [], value, defaultEffort = null, isDefaul
             }
             aria-haspopup={hasChoices ? 'listbox' : undefined}
             aria-expanded={hasChoices ? isOpen : undefined}
-            aria-label={t('reasoning.currentAria', { label: getLabel(value) })}
-            title={t('reasoning.title', { label: getLabel(value) })}
+            aria-label={`Reasoning effort. Current: ${getLabel(value)}`}
+            title={`Reasoning effort: ${getLabel(value)}`}
             disabled={!hasChoices}
         >
             <span className="text-gray-200 text-xs">{getShortLabel(value)}</span>
@@ -79,18 +75,18 @@ const ReasoningSelector = ({ efforts = [], value, defaultEffort = null, isDefaul
                 <div
                     className="absolute bottom-full left-0 mb-2 z-[60] min-w-[8rem] rounded-lg shadow-2xl border bg-gray-800 border-gray-700 p-1"
                     role="listbox"
-                    aria-label={t('reasoning.chooseAria')}
+                    aria-label="Choose reasoning effort"
                 >
-                    <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">{t('reasoning.menuLabel')}</div>
+                    <div className="px-2.5 py-1.5 text-[10px] font-bold uppercase tracking-wider text-gray-500">Reasoning</div>
                     <button
                         type="button"
                         role="option"
                         aria-selected={isDefault}
                         onClick={() => { onChange(null); setIsOpen(false); }}
                         className={`w-full text-left px-2.5 py-1.5 text-sm rounded-md flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${isDefault ? 'bg-gray-700/50 text-white' : 'text-gray-200 hover:bg-gray-700/30'}`}
-                        title={t('reasoning.modelDefaultTitle')}
+                        title="Use each model's own default level"
                     >
-                        <span>{defaultEffort ? t('reasoning.defaultWithEffort', { effort: getLabel(defaultEffort) }) : t('reasoning.default')}</span>
+                        <span>Default{defaultEffort && <span className="text-gray-400"> · {getLabel(defaultEffort)}</span>}</span>
                         {isDefault && <span className="inline-block w-1.5 h-1.5 rounded-full bg-brand-coral flex-shrink-0" aria-hidden="true" />}
                     </button>
                     <div className="my-1 border-t border-gray-700" />
@@ -105,7 +101,7 @@ const ReasoningSelector = ({ efforts = [], value, defaultEffort = null, isDefaul
                                 aria-selected={isSelected}
                                 onClick={() => { onChange(effort); setIsOpen(false); }}
                                 className={`w-full text-left px-2.5 py-1.5 text-sm rounded-md flex items-center justify-between gap-2 transition-colors whitespace-nowrap ${isModelDefault ? 'font-bold' : 'font-normal'} ${isSelected ? 'bg-gray-700/50 text-white' : 'text-gray-200 hover:bg-gray-700/30'}`}
-                                title={isModelDefault ? t('reasoning.modelDefault') : undefined}
+                                title={isModelDefault ? 'Model default' : undefined}
                             >
                                 {getLabel(effort)}
                                 {isSelected && <span className="inline-block w-1.5 h-1.5 rounded-full bg-brand-coral flex-shrink-0" aria-hidden="true" />}

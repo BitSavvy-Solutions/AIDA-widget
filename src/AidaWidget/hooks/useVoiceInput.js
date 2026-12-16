@@ -2,7 +2,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { convertToAudio, unloadFfmpeg } from '../utils/ffmpegClient';
 import { isServerSupportedAudio } from '../utils/fileUtils';
-import { tApp } from '../i18n/tApp';
 
 const MAX_RECORDING_SECONDS = 600;
 const WARNING_THRESHOLD_SECONDS = 540;
@@ -23,10 +22,9 @@ export const LARGE_MEDIA_BYTES = 250 * 1024 * 1024;
 const shouldProcessLargeVideo = (file, { sizeWarningAcknowledged = false } = {}) => (
     file.size <= LARGE_MEDIA_BYTES ||
     sizeWarningAcknowledged ||
-    window.confirm(tApp('AIDA', 'hooks.voice.largeVideoConfirm', {
-        name: file.name,
-        size: Math.round(file.size / (1024 * 1024)),
-    }))
+    window.confirm(
+        `"${file.name}" is ${Math.round(file.size / (1024 * 1024))} MB. Converting a video this large runs entirely in this browser tab and can destabilize or crash it. Continue anyway?`
+    )
 );
 
 // Transcribes (or translates) an audio blob fully on-device via the Prompt API.
@@ -365,7 +363,7 @@ export const useVoiceInput = ({ transcriptionUrl, selectedAudioModel }) => {
             recorder.start();
         } catch (err) {
             console.error("Microphone access error:", err);
-            alert(tApp('AIDA', 'hooks.voice.micError'));
+            alert("Could not access the microphone. Please check your browser permissions.");
         }
     }, [transcribeAudioBlob, stopRecording]);
 

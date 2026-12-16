@@ -36,8 +36,6 @@ import {
 
 import { CHAT_URL, TRANSCRIPTION_URL, MODELS_URL } from './utils/apiConfig';
 import { getSupportedEfforts, getDefaultEffort, resolveEffort, buildReasoningConfig } from './utils/reasoning';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
-import i18n from './i18n';
 
 // Memoized so the input subtree is skipped on every streaming token.
 const MemoizedChatInput = memo(ChatInput);
@@ -48,9 +46,8 @@ const isAudioLike = (file) =>
     Boolean(file) && (file.type?.startsWith('audio/') || (isAudioFile(file) && !isVideoFile(file)));
 
 // Builds "4 video files" or "2 video files and 1 audio file" for the
-// conversion confirmation dialog. Labels resolve through aida.json
-// (widget.mediaConversion.videoFile / .audioFile) so they translate.
-const describePendingMedia = (files, t) => {
+// conversion confirmation dialog.
+const describePendingMedia = (files) => {
     let videos = 0;
     let audios = 0;
     for (const file of files) {
@@ -58,9 +55,9 @@ const describePendingMedia = (files, t) => {
         else videos += 1;
     }
     const parts = [];
-    if (videos > 0) parts.push(t('widget.mediaConversion.videoFile', { count: videos }));
-    if (audios > 0) parts.push(t('widget.mediaConversion.audioFile', { count: audios }));
-    return parts.join(t('widget.mediaConversion.listJoiner'));
+    if (videos > 0) parts.push(`${videos} video file${videos === 1 ? '' : 's'}`);
+    if (audios > 0) parts.push(`${audios} audio file${audios === 1 ? '' : 's'}`);
+    return parts.join(' and ');
 };
 
 const DEFAULT_MODELS = [
@@ -133,7 +130,6 @@ const defaultProps = {
 };
 
 const AidaWidget = (props) => {
-    const { t } = useAppTranslation('AIDA');
     const {
         apiConfig,
         user,
@@ -399,14 +395,6 @@ const AidaWidget = (props) => {
     const inputSelectionRef = useRef(null);
     const [isMobileViewport, setIsMobileViewport] = useState(() => typeof window !== 'undefined' && window.innerWidth <= 768);
     const siteLanguage = language || 'en';
-
-    // The language prop previously only drove RTL + speech; sync it to i18next
-    // so every t() call follows it too. 'ar-EG'/'ar-SA' etc. resolve to 'ar'.
-    useEffect(() => {
-        if (i18n.language !== siteLanguage) {
-            i18n.changeLanguage(siteLanguage);
-        }
-    }, [siteLanguage]);
 
     const { isOpen, isClosing, isFullscreen, theme, setTheme, setIsFullscreen, toggleChatVisibility } = useWidgetState();
     const { messages, setMessages, getSanitizedMessages, loadMessagesForSession } = useChatMessages(memoryAdapter);
@@ -923,8 +911,8 @@ const AidaWidget = (props) => {
         : messagesWithAttachments.length;
 
     const attachmentNavLabel = viewingMessageAttachments
-        ? ((viewingMessageAttachments.text || '').trim().replace(/\s+/g, ' ').slice(0, 60) || t('attachments.attachmentsOnly'))
-        : t('attachments.currentMessage');
+        ? ((viewingMessageAttachments.text || '').trim().replace(/\s+/g, ' ').slice(0, 60) || 'Attachments only')
+        : 'Current message';
 
     const handleNavigateAttachments = useCallback((direction) => {
         const list = messagesWithAttachments;
@@ -1008,9 +996,10 @@ const AidaWidget = (props) => {
         setEmbedUrl(url);
     }, []);
 
-    // Greeting is now a single translated string (widget.greeting). The
-    // previous per-language map is gone; adding a language is a JSON file.
-    const getLocalizedGreeting = () => t('widget.greeting');
+    const getLocalizedGreeting = (lang) => ({
+        'ar': "✨ مرحبًا! أنا آيدا، مساعدتك الرقمية الذكية 🤖💖 كيف يمكنني مساعدتك اليوم؟ 😊",
+        'fr': "👋 Coucou ! Moi c'est Aida, ta super assistante numérique ✨💻 Comment puis-je t'aider aujourd'hui ? 😄"
+    }[lang] || "Hey hey! 👋 I'm Aida, your sparkly smart digital assistant 🤖💖 How can I help you today? 😄");
 
     const toggleChat = useCallback(() => {
         if (isOpen) {
@@ -1018,10 +1007,10 @@ const AidaWidget = (props) => {
             cancelAutoRecordTimer();
             if (typeof window !== 'undefined' && window.speechSynthesis) window.speechSynthesis.cancel();
         } else if (messages.length === 0) {
-            setMessages([{ id: `bot-${Date.now()}`, text: getLocalizedGreeting(), sender: 'bot' }]);
+            setMessages([{ id: `bot-${Date.now()}`, text: getLocalizedGreeting(siteLanguage), sender: 'bot' }]);
         }
         toggleChatVisibility();
-    }, [isOpen, messages.length, t, stopStreaming, toggleChatVisibility, setMessages, cancelAutoSendTimer, cancelAutoRecordTimer]);
+    }, [isOpen, messages.length, siteLanguage, stopStreaming, toggleChatVisibility, setMessages, cancelAutoSendTimer, cancelAutoRecordTimer]);
 
     useEffect(() => {
         const handler = (e) => {
@@ -1047,7 +1036,7 @@ const AidaWidget = (props) => {
             }
 
             // Tolerate raw backend objects that use id instead of value.
-            if (!model.value && model.id) model = { ...model, id: undefined, value: model.id };
+            if (!model.value && model.id) model = { ...model, value: model.id };
             if (!model.value) return;
 
             // Transcription models go to the audio selector.
@@ -1124,11 +1113,10 @@ const AidaWidget = (props) => {
     useEffect(() => {
         if (isOpen) {
             document.title = currentSessionTitle && currentSessionTitle !== "New Chat"
-                ? t('widget.documentTitleWithSession', { title: currentSessionTitle })
-                : t('widget.documentTitle');
+                ? `AIDA - ${currentSessionTitle}` : "AIDA";
         }
-        return () => { document.title = t('widget.documentTitle'); };
-    }, [currentSessionTitle, isOpen, t]);
+        return () => { document.title = "AIDA"; };
+    }, [currentSessionTitle, isOpen]);
 
     const handleRenameCurrentSession = useCallback((newTitle) => {
         if (historyEnabled && currentSessionId && historyHandlers.onRename) {
@@ -1148,7 +1136,7 @@ const AidaWidget = (props) => {
     );
 
     return (
-        <div className="aida-scope" dir={siteLanguage === 'ar' ? 'rtl' : 'ltr'} lang={siteLanguage}>
+        <div className="aida-scope">
             <style>{`
                 .aida-scope {
                     --aida-primary: ${selectedThemeObj.primary};
@@ -1196,7 +1184,7 @@ const AidaWidget = (props) => {
                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" strokeWidth="1.5" className="h-10 w-10" fill="none" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 0 0-3.375-3.375h-1.5A1.125 1.125 0 0 1 13.5 7.125v-1.5a3.375 3.375 0 0 0-3.375-3.375H8.25m.75 12 3 3m0 0 3-3m-3 3v-6m-1.5-9H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 0 0-9-9Z" />
                                 </svg>
-                                <span>{t('widget.dropZone')}</span>
+                                <span>Drop files or folders to attach</span>
                             </div>
                         </div>
                     )}
@@ -1334,23 +1322,23 @@ const AidaWidget = (props) => {
                 <div role="dialog" aria-modal="true" className="fixed inset-0 z-[60] flex items-center justify-center">
                     <div className="absolute inset-0 bg-black/50" onClick={closePromptModal}></div>
                     <div className={`relative z-10 w-11/12 max-w-md rounded-xl shadow-2xl p-5 ${baseTheme === 'dark' ? 'bg-slate-900 border-white/10 text-gray-100' : 'bg-white border-gray-200 text-gray-900'}`}>
-                        <h2 className="text-lg font-semibold">{t('widget.customInstructions.title')}</h2>
-                        <p className={`text-sm mt-1 ${baseTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>{t('widget.customInstructions.description')}</p>
+                        <h2 className="text-lg font-semibold">Custom Instructions</h2>
+                        <p className={`text-sm mt-1 ${baseTheme === 'dark' ? 'text-gray-400' : 'text-gray-500'}`}>This text is sent first to give Aida context.</p>
                         <textarea
                             value={promptDraft}
                             onChange={(e) => setPromptDraft(e.target.value)}
                             onFocus={() => setPromptDraft(customPrompt)}
                             className={`w-full min-h-[140px] mt-4 p-3 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-blue-500 ${baseTheme === 'dark' ? 'bg-slate-950 border-white/10' : 'bg-white border-gray-300'}`}
-                            placeholder={t('widget.customInstructions.placeholder')}
+                            placeholder="Provide guidance for Aida..."
                         />
                         <div className="mt-4 flex justify-end space-x-2">
-                            <button type="button" onClick={closePromptModal} className={`px-4 py-2 text-sm rounded-lg ${baseTheme === 'dark' ? 'text-gray-400 hover:text-gray-200' : 'text-gray-500 hover:text-gray-700'}`}>{t('common.cancel')}</button>
+                            <button type="button" onClick={closePromptModal} className={`px-4 py-2 text-sm rounded-lg ${baseTheme === 'dark' ? 'text-gray-400 hover:text-gray-200' : 'text-gray-500 hover:text-gray-700'}`}>Cancel</button>
                             <button
                                 type="button"
                                 onClick={() => { setCustomPrompt(promptDraft.trim()); localStorage.setItem('aida-widget-prompt', promptDraft.trim()); closePromptModal(); }}
                                 className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500"
                             >
-                                {t('common.save')}
+                                Save
                             </button>
                         </div>
                     </div>
@@ -1438,21 +1426,19 @@ const AidaWidget = (props) => {
             />
 
             {pendingMediaFiles && (
-                <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label={t('widget.mediaConversion.singleTitle')}>
+                <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label="Convert to audio">
                     <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setPendingMediaFiles(null)} />
                     <div className={`relative z-10 w-full max-w-sm rounded-2xl shadow-2xl border p-5 ${baseTheme === 'dark' ? 'bg-gray-900 border-gray-700/80 text-gray-100' : 'bg-white border-gray-200 text-gray-900'}`}>
                         <h3 className="text-sm font-semibold mb-2">
-                            {pendingMediaFiles.length === 1
-                                ? t('widget.mediaConversion.singleTitle')
-                                : t('widget.mediaConversion.multiTitle', { count: pendingMediaFiles.length })}
+                            {pendingMediaFiles.length === 1 ? 'Media file detected' : `${pendingMediaFiles.length} media files detected`}
                         </h3>
                         <p className={`text-sm leading-relaxed mb-2 ${baseTheme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}>
                             {pendingMediaFiles.length === 1
-                                ? t('widget.mediaConversion.singleBody', { name: pendingMediaFiles[0].name })
-                                : t('widget.mediaConversion.multiBody', { summary: describePendingMedia(pendingMediaFiles, t) })}
+                                ? `"${pendingMediaFiles[0].name}" can't be transcribed directly. Convert it to a supported audio format on this device and transcribe it?`
+                                : `${describePendingMedia(pendingMediaFiles)} can't be transcribed directly. Convert them to a supported audio format on this device and transcribe them?`}
                         </p>
                         <p className={`text-xs leading-relaxed ${baseTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'}`}>
-                            {t('widget.mediaConversion.localNote')}
+                            Conversion runs locally in your browser. A one-time ~30 MB converter is downloaded and freed after use.
                         </p>
                         {oversizedVideos.length > 0 && (
                             <div className={`mt-2 flex items-start gap-2 rounded-lg border p-2.5 text-xs leading-relaxed ${baseTheme === 'dark' ? 'bg-red-500/10 border-red-500/30 text-red-300' : 'bg-red-50 border-red-200 text-red-600'}`}>
@@ -1475,14 +1461,14 @@ const AidaWidget = (props) => {
                                 onClick={() => setPendingMediaFiles(null)}
                                 className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors ${baseTheme === 'dark' ? 'border-gray-700 hover:bg-gray-800 text-gray-200' : 'border-gray-200 hover:bg-gray-50 text-gray-700'}`}
                             >
-                                {t('common.cancel')}
+                                Cancel
                             </button>
                             <button
                                 type="button"
                                 onClick={handleConfirmMediaConversion}
                                 className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-brand-coral hover:bg-brand-coral/90 text-white transition-colors shadow-sm"
                             >
-                                {t('widget.mediaConversion.confirm')}
+                                Convert &amp; Transcribe
                             </button>
                         </div>
                     </div>

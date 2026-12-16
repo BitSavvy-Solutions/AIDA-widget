@@ -1,13 +1,11 @@
 /* src/AidaWidget/LinkPopover.jsx */
-import React, { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import {
     HiArrowTopRightOnSquare,
     HiPaperClip,
     HiInformationCircle,
 } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
-
 const LinkPopover = ({
     url,
     onScrape,
@@ -20,7 +18,6 @@ const LinkPopover = ({
     onOpenChange,
     title,
 }) => {
-    const { t } = useAppTranslation('AIDA');
     const isControlled = typeof open !== 'undefined';
     const [internalOpen, setInternalOpen] = useState(false);
     const isOpen = isControlled ? open : internalOpen;
@@ -33,18 +30,6 @@ const LinkPopover = ({
     const triggerRef = useRef(null);
     const popoverRef = useRef(null);
     const isDark = theme === 'dark';
-
-    // The popover is portaled to document.body, which sits outside the
-    // .aida-scope element that carries dir="rtl". Read the direction from
-    // the scope (falling back to the document) so the portaled popover
-    // renders with the same direction as the rest of the widget.
-    const dir = useMemo(() => {
-        if (typeof document === 'undefined') return 'ltr';
-        const scope = document.querySelector('.aida-scope');
-        return scope?.getAttribute('dir')
-            || document.documentElement.getAttribute('dir')
-            || 'ltr';
-    }, []);
 
     const getAnchorEl = useCallback(
         () => externalAnchorRef?.current || triggerRef.current,
@@ -132,7 +117,7 @@ const LinkPopover = ({
                     aria-haspopup="dialog"
                     aria-expanded={isOpen}
                     className="inline cursor-pointer underline decoration-dotted underline-offset-2 hover:decoration-solid transition-[text-decoration]"
-                    title={t('linkPopover.clickForOptions')}
+                    title="Click for link options"
                 >
                     {children}
                 </span>
@@ -145,8 +130,7 @@ const LinkPopover = ({
                     <div
                         ref={popoverRef}
                         role="dialog"
-                        dir={dir}
-                        aria-label={title || (url ? t('linkPopover.linkOptions') : t('linkPopover.options'))}
+                        aria-label={title || (url ? 'Link options' : 'Options')}
                         className={`fixed z-[99999] w-60 rounded-xl overflow-hidden shadow-2xl border ${
                             isDark
                                 ? 'bg-gray-800 border-gray-700 text-gray-100'
@@ -163,7 +147,7 @@ const LinkPopover = ({
                             }`}
                             title={url || title}
                         >
-                            {url || title || t('linkPopover.options')}
+                            {url || title || 'Options'}
                         </div>
 
                         {actions ? (
@@ -208,7 +192,7 @@ const LinkPopover = ({
                                         }}
                                     >
                                         <HiInformationCircle className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                        <span>{t('linkPopover.openHere')}</span>
+                                        <span>Open here</span>
                                     </button>
                                 )}
 
@@ -226,7 +210,7 @@ const LinkPopover = ({
                                     }}
                                 >
                                     <HiArrowTopRightOnSquare className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                    <span>{t('linkPopover.openNewTab')}</span>
+                                    <span>Open in new tab</span>
                                 </button>
 
                                 {onScrape && (
@@ -244,7 +228,7 @@ const LinkPopover = ({
                                         }}
                                     >
                                         <HiPaperClip className="w-4 h-4 flex-shrink-0 opacity-70" />
-                                        <span>{t('linkPopover.fetchAttach')}</span>
+                                        <span>Fetch &amp; attach content</span>
                                     </button>
                                 )}
                             </>

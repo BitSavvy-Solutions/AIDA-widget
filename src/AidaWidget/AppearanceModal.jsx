@@ -1,7 +1,6 @@
 /* src/AidaWidget/AppearanceModal.jsx */
 import React, { useState, useEffect } from 'react';
 import { HiXMark, HiCheck, HiClipboard, HiArrowDownTray } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const hexToRgb = (hex) => {
   let c = (hex || '').replace('#', '');
@@ -92,7 +91,6 @@ const deriveDarkColor = (hex) => {
 // brand colors, so they are built from one factory. Sepia and Light have
 // unique palettes and stay as literals. The factory returns plain objects
 // so the Custom theme can still be mutated at runtime by the effect below.
-// Theme display names resolve through aida.json (appearance.themes.<id>).
 const darkShell = (id, name, primary, accent) => ({
   id, name, primary, accent,
   header: { background: '#0f172a', text: '#ffffff', border: 'rgba(255, 255, 255, 0.1)' },
@@ -149,7 +147,6 @@ export const THEMES = {
 };
 
 const ThemeCard = ({ theme, isSelected, onSelect }) => {
-  const { t } = useAppTranslation('AIDA');
   return (
     <button
       onClick={() => onSelect(theme.id)}
@@ -158,7 +155,7 @@ const ThemeCard = ({ theme, isSelected, onSelect }) => {
       }`}
     >
       <div className="flex items-center justify-between mb-2">
-        <span className="font-medium text-sm">{t(`appearance.themes.${theme.id}`, { defaultValue: theme.name })}</span>
+        <span className="font-medium text-sm">{theme.name}</span>
         {isSelected && <HiCheck className="w-4 h-4 text-brand-coral" />}
       </div>
       <div className="h-6 rounded-full" style={{ background: theme.primary }}></div>
@@ -189,7 +186,6 @@ const ColorPicker = ({ label, value, onChange }) => {
 };
 
 const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSize, onChangeTextSize }) => {
-  const { t } = useAppTranslation('AIDA');
   const [customThemeSettings, setCustomThemeSettings] = useState(() => {
     try {
       const saved = localStorage.getItem('aida-custom-theme');
@@ -293,7 +289,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
         isDark ? 'bg-gray-800 text-gray-100' : 'bg-white text-gray-900'
       }`}>
         <div className="flex items-center justify-between mb-5">
-          <h2 className="text-lg font-semibold">{t('appearance.title')}</h2>
+          <h2 className="text-lg font-semibold">Appearance Settings</h2>
           <button
             onClick={onClose}
             className={`p-1 rounded-lg transition-colors ${
@@ -305,7 +301,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
         </div>
 
         <div className="mb-6">
-          <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{t('appearance.colorTheme')}</h3>
+          <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>Color Theme</h3>
           <div className="grid grid-cols-2 gap-3">
             {Object.values(THEMES).map((theme) => (
               <ThemeCard
@@ -323,19 +319,19 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
             isDark ? 'border-gray-700 bg-gray-900/50' : 'border-gray-200 bg-gray-50'
           }`}>
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-medium">{t('appearance.customizeColors')}</h3>
+              <h3 className="text-sm font-medium">Customize Colors</h3>
               <div className="flex items-center gap-1">
                 <button
                   onClick={handleCopyTheme}
                   className={`p-1.5 rounded-md transition-colors ${isDark ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-200 text-gray-500'}`}
-                  title={t('appearance.copyTheme')}
+                  title="Copy Theme"
                 >
                   {copySuccess ? <HiCheck className="w-4 h-4 text-green-500" /> : <HiClipboard className="w-4 h-4" />}
                 </button>
                 <button
                   onClick={handlePasteTheme}
                   className={`p-1.5 rounded-md transition-colors ${isDark ? 'hover:bg-gray-700 text-gray-400' : 'hover:bg-gray-200 text-gray-500'}`}
-                  title={t('appearance.pasteTheme')}
+                  title="Paste Theme"
                 >
                   {pasteError ? <HiXMark className="w-4 h-4 text-red-500" /> : pasteSuccess ? <HiCheck className="w-4 h-4 text-green-500" /> : <HiArrowDownTray className="w-4 h-4" />}
                 </button>
@@ -343,25 +339,25 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
             </div>
 
             <ColorPicker
-              label={t('appearance.primaryBrand')}
+              label="Primary Brand"
               value={customThemeSettings.primary}
               onChange={(value) => setCustomThemeSettings(s => ({...s, primary: value}))}
             />
 
             <ColorPicker
-              label={t('appearance.messagesBg')}
+              label="Messages Background"
               value={customThemeSettings.userMsgBg}
               onChange={(value) => setCustomThemeSettings(s => ({...s, userMsgBg: value}))}
             />
 
             <ColorPicker
-              label={t('appearance.background')}
+              label="Background"
               value={customThemeSettings.bodyBg}
               onChange={(value) => setCustomThemeSettings(s => ({...s, bodyBg: value}))}
             />
 
             <ColorPicker
-              label={t('appearance.textColor')}
+              label="Text Color"
               value={customThemeSettings.bodyText}
               onChange={(value) => setCustomThemeSettings(s => ({...s, bodyText: value}))}
             />
@@ -369,7 +365,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
         )}
 
         <div className="mt-6 pt-4 border-t border-gray-200 dark:border-gray-700">
-          <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>{t('appearance.textSize')}</h3>
+          <h3 className={`text-sm font-medium mb-3 ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>Text Size</h3>
           <div className="flex items-center">
             <span className={`text-xs mr-2 ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>A</span>
             <input
@@ -380,7 +376,7 @@ const AppearanceModal = ({ isOpen, onClose, currentTheme, onSelectTheme, textSiz
               value={textSize}
               onChange={(e) => onChangeTextSize(parseInt(e.target.value))}
               className="flex-1"
-              aria-label={t('appearance.adjustTextSize')}
+              aria-label="Adjust text size"
             />
             <span className={`text-base ml-2 ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>A</span>
           </div>

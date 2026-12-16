@@ -2,14 +2,12 @@
 import React, { useState, useMemo } from 'react';
 import { HiOutlineBookOpen } from 'react-icons/hi2';
 import CopyableCode from '../CopyableCode';
-import { useAppTranslation } from '../i18n/hooks/useAppTranslation';
 
 const SETUP_GUIDE_URL = 'https://docs.bitsavvy.ca/s/e07a93f7-5164-4dcf-b618-4d1af1bdaf66';
 
-// Labels resolve through aida.json (ollama.platforms.*).
 const PLATFORMS = [
-    { key: 'windows', labelKey: 'ollama.platforms.windows' },
-    { key: 'bash', labelKey: 'ollama.platforms.macLinux' },
+    { key: 'windows', label: 'Windows' },
+    { key: 'bash', label: 'macOS / Linux' },
 ];
 
 // Best guess for pre-selecting the relevant tab; the user can always switch.
@@ -25,7 +23,6 @@ const detectPlatformKey = () => {
  * on any host the widget is embedded on) and are click-to-copy.
  */
 const OllamaCorsHelp = ({ isDark }) => {
-    const { t } = useAppTranslation('AIDA');
     const [platform, setPlatform] = useState(detectPlatformKey);
 
     // window.location.origin makes the command correct for beta, prod,
@@ -46,13 +43,14 @@ const OllamaCorsHelp = ({ isDark }) => {
     return (
         <div className="mt-3 space-y-2">
             <p className="opacity-70">
-                {t('ollama.corsIntro')}
+                Ollama must allow requests from this site. Quit Ollama if it is
+                running, then restart it from a terminal:
             </p>
 
             <div
                 className={`inline-flex rounded-lg p-0.5 text-[10px] font-semibold ${isDark ? 'bg-black/30' : 'bg-black/5'}`}
                 role="tablist"
-                aria-label={t('ollama.chooseOs')}
+                aria-label="Choose your operating system"
             >
                 {PLATFORMS.map(p => (
                     <button
@@ -67,7 +65,7 @@ const OllamaCorsHelp = ({ isDark }) => {
                                 : (isDark ? 'text-gray-400 hover:text-gray-200' : 'text-gray-500 hover:text-gray-700')
                         }`}
                     >
-                        {t(p.labelKey)}
+                        {p.label}
                     </button>
                 ))}
             </div>
@@ -80,8 +78,8 @@ const OllamaCorsHelp = ({ isDark }) => {
 
             <p className="opacity-60">
                 {platform === 'windows'
-                    ? t('ollama.corsWindowsNote')
-                    : t('ollama.corsNote')}
+                    ? 'Run both commands in the same PowerShell window, then press Retry.'
+                    : 'Then press Retry below.'}
             </p>
 
             <a
@@ -93,7 +91,7 @@ const OllamaCorsHelp = ({ isDark }) => {
                 }`}
             >
                 <HiOutlineBookOpen className="w-3.5 h-3.5" />
-                {t('ollama.fullGuide')}
+                Full setup guide
             </a>
         </div>
     );

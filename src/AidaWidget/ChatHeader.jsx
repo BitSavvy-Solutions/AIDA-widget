@@ -16,7 +16,6 @@ import {
     NotebookIcon,
     hexToRgba
 } from './ProjectAppearance';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 import './ChatHeader.css';
 
 const ChatHeader = ({
@@ -43,7 +42,6 @@ const ChatHeader = ({
     onShare,
     infoSlides = [], // ✨ NEW: slides for the transport-style info display
 }) => {
-    const { t } = useAppTranslation('AIDA');
     const headerColors = 'glass-header text-white border-b';
     const hoverColor = 'aida-menu-item';
     const accentColor = 'inherit';
@@ -65,9 +63,6 @@ const ChatHeader = ({
     const tagsContainerRef = useRef(null);
     const hiddenMeasureRef = useRef(null);
 
-    // "New Chat" is an internal sentinel compared in several places
-    // (ShareModal, AidaWidget) — it stays untranslated; only its
-    // on-screen placeholder is localized.
     const isDefaultTitle = sessionTitle === 'New Chat' || !sessionTitle || sessionTitle.trim() === '';
 
     useEffect(() => {
@@ -229,7 +224,7 @@ const ChatHeader = ({
                                     onChange={(e) => setTitleDraft(e.target.value)}
                                     onKeyDown={handleKeyDown}
                                     onBlur={handleSaveTitle}
-                                    placeholder={t('chat.header.titleInputPlaceholder')}
+                                    placeholder="Enter chat title..."
                                     className="w-full border rounded-md px-1 py-0.5 text-sm focus:outline-none focus:ring-1 focus:ring-brand-coral/50 focus:border-brand-coral/50 transition-all"
                                     style={{
                                         backgroundColor: 'rgba(0,0,0,0.1)',
@@ -248,10 +243,10 @@ const ChatHeader = ({
                                     borderColor: isDefaultTitle ? 'var(--aida-header-border)' : 'transparent',
                                     color: 'var(--aida-header-text)'
                                 }}
-                                title={isSessionActive ? t('chat.header.clickToRename') : t('chat.header.startChatToRename')}
+                                title={isSessionActive ? "Click to rename" : "Start a chat to rename"}
                             >
                                 <span className={`header-title text-sm font-semibold truncate ${isDefaultTitle ? 'italic font-normal opacity-70' : ''}`}>
-                                    {isDefaultTitle ? t('chat.header.setTitlePlaceholder') : sessionTitle}
+                                    {isDefaultTitle ? 'Set Chat Title...' : sessionTitle}
                                 </span>
                                 {isSessionActive && (
                                     <HiPencilSquare className="header-title-pencil w-3.5 h-3.5 shrink-0 transition-opacity ${isDefaultTitle ? 'opacity-50 group-hover:opacity-80' : 'opacity-0 group-hover:opacity-100'}" />
@@ -265,7 +260,7 @@ const ChatHeader = ({
                             <button
                                 onClick={() => setIsTagMenuOpen(!isTagMenuOpen)}
                                 className="flex items-center text-left rounded transition-colors w-full aida-menu-item"
-                                title={t('chat.header.manageTags')}
+                                title="Manage Tags"
                             >
                                 {assignedProjects.length > 0 ? (
                                     <div className="w-full relative">
@@ -284,7 +279,7 @@ const ChatHeader = ({
                                 ) : (
                                     <div className="flex items-center gap-1 opacity-70 hover:opacity-100 transition-opacity px-1">
                                         <HiOutlineTag className="w-3 h-3" />
-                                        <span className="text-[10px]">{t('chat.header.addTag')}</span>
+                                        <span className="text-[10px]">Add tag</span>
                                     </div>
                                 )}
                             </button>
@@ -305,7 +300,7 @@ const ChatHeader = ({
                                     ) : (
                                         <>
                                             <div className="px-3 py-2 border-b" style={{ borderColor: 'var(--aida-header-border)', backgroundColor: 'rgba(0,0,0,0.1)' }}>
-                                                <span className="text-xs font-semibold uppercase tracking-wider opacity-70">{t('chat.header.tags')}</span>
+                                                <span className="text-xs font-semibold uppercase tracking-wider opacity-70">Tags</span>
                                             </div>
                                             <CheckboxList
                                                 items={projects.map((project) => ({
@@ -318,8 +313,8 @@ const ChatHeader = ({
                                                 onToggle={handleToggleTag}
                                                 onItemAction={setEditingProjectId}
                                                 itemActionIcon={HiOutlineCog6Tooth}
-                                                itemActionTitle={t('chat.header.customizeTag')}
-                                                emptyMessage={t('chat.header.noTags')}
+                                                itemActionTitle="Customize Tag"
+                                                emptyMessage="No tags created yet"
                                                 maxHeightClass="max-h-56"
                                                 rowHoverClass="aida-menu-item"
                                                 isDark={theme === 'dark'}
@@ -331,11 +326,11 @@ const ChatHeader = ({
                                                         value={newTagDraft}
                                                         onChange={(e) => setNewTagDraft(e.target.value)}
                                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleCreateTag(); } }}
-                                                        placeholder={t('chat.header.createTagPlaceholder')}
+                                                        placeholder="Create new tag..."
                                                         className="flex-1 border rounded px-2 py-1.5 text-xs focus:outline-none focus:ring-1 focus:ring-brand-coral/50"
                                                         style={{ backgroundColor: 'rgba(0,0,0,0.2)', borderColor: 'var(--aida-header-border)', color: 'var(--aida-header-text)' }}
                                                     />
-                                                    <button onClick={handleCreateTag} disabled={!newTagDraft.trim()} className="p-1.5 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors aida-menu-item" title={t('chat.header.addTagTitle')}>
+                                                    <button onClick={handleCreateTag} disabled={!newTagDraft.trim()} className="p-1.5 rounded disabled:opacity-30 disabled:cursor-not-allowed transition-colors aida-menu-item" title="Add Tag">
                                                         <HiPlus className="w-4 h-4" />
                                                     </button>
                                                 </div>
@@ -358,15 +353,15 @@ const ChatHeader = ({
 
             <div className="header-actions flex items-center space-x-1 pr-1 shrink-0 ml-1 border-l border-white/10 pl-1">
                 {showFullscreenToggle && typeof toggleFullscreen === 'function' && (
-                    <button onClick={toggleFullscreen} className={`p-1 rounded-full ${hoverColor} transition-colors`} style={{ color: accentColor }} title={t('chat.header.toggleFullscreen')}>
+                    <button onClick={toggleFullscreen} className={`p-1 rounded-full ${hoverColor} transition-colors`} style={{ color: accentColor }} title="Toggle fullscreen">
                         <HiOutlineArrowsPointingOut className="w-5 h-5" />
                     </button>
                 )}
-                <button onClick={toggleChat} className={`p-1 rounded-full ${hoverColor}`} aria-label={t('chat.header.minimize')}>
+                <button onClick={toggleChat} className={`p-1 rounded-full ${hoverColor}`} aria-label="Minimize Chat">
                     <HiMinusSmall className="w-5 h-5" />
                 </button>
                 {isMobileViewport && (
-                    <button onClick={resetChat} className={`p-1 rounded-full ${hoverColor}`} title={t('chat.header.newChat')}>
+                    <button onClick={resetChat} className={`p-1 rounded-full ${hoverColor}`} title="New chat">
                         <HiPlus className="w-5 h-5" />
                     </button>
                 )}
@@ -382,25 +377,25 @@ const ChatHeader = ({
                             {!isMobileViewport && (
                                 <button onClick={() => { resetChat(); closeMenu(); }} className="w-full px-3 py-2 text-left flex items-center gap-2 aida-menu-item">
                                     <HiPlus className="w-4 h-4" />
-                                    <span>{t('chat.header.newChat')}</span>
+                                    <span>New chat</span>
                                 </button>
                             )}
                             {onShare && (
                                 <button onClick={() => { onShare(); closeMenu(); }} className="w-full px-3 py-2 text-left flex items-center gap-2 aida-menu-item">
                                     <HiOutlineShare className="w-4 h-4" />
-                                    <span>{t('chat.header.share')}</span>
+                                    <span>Share</span>
                                 </button>
                             )}
                             {onToggleHistory && (
                                 <button onClick={() => { onToggleHistory(); closeMenu(); }} className="w-full px-3 py-2 text-left flex items-center gap-2 aida-menu-item">
                                     <HiClock className="w-4 h-4" />
-                                    <span>{t('chat.header.chatHistory')}</span>
+                                    <span>Chat history</span>
                                 </button>
                             )}
                             {onOpenAppearance && (
                                 <button onClick={() => { onOpenAppearance(); closeMenu(); }} className="w-full px-3 py-2 text-left flex items-center gap-2 aida-menu-item">
                                     <HiOutlineAdjustmentsHorizontal className="w-4 h-4" />
-                                    <span>{t('chat.header.appearance')}</span>
+                                    <span>Appearance</span>
                                 </button>
                             )}
                         </div>

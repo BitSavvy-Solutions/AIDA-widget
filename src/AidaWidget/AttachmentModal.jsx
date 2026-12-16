@@ -5,7 +5,6 @@ import { getTextFileAccept } from './utils/fileUtils';
 import { getUrlHistory, removeUrlFromHistory, clearUrlHistory } from './hooks/useAttachments';
 import AttachmentItem from './AttachmentItem';
 import AttachmentPreview from './AttachmentPreview';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const AttachmentModal = ({
     isOpen,
@@ -29,7 +28,6 @@ const AttachmentModal = ({
     navLabel = '',
     onNavigate,
 }) => {
-    const { t } = useAppTranslation('AIDA');
     const imageInputRef = useRef(null);
     const pdfInputRef = useRef(null);
     const textInputRef = useRef(null);
@@ -78,7 +76,7 @@ const AttachmentModal = ({
             setTimeout(() => URL.revokeObjectURL(url), 60000);
         } catch (e) {
             console.error('Failed to open PDF', e);
-            alert(t('attachments.couldNotOpenPdf'));
+            alert('Could not open this PDF.');
         }
     };
 
@@ -122,7 +120,7 @@ const AttachmentModal = ({
                     <>
                         <div className={`flex items-center justify-between gap-2 p-4 border-b ${borderClasses}`}>
                             <div className="flex items-center gap-2 min-w-0">
-                                <h2 className="text-lg font-semibold whitespace-nowrap">{t('attachments.count', { count: attachments.length })}</h2>
+                                <h2 className="text-lg font-semibold whitespace-nowrap">Attachments ({attachments.length})</h2>
                                 {navTotal > 0 && (
                                     <div className="flex items-center gap-0.5 shrink-0">
                                         <button
@@ -130,8 +128,8 @@ const AttachmentModal = ({
                                             onClick={() => onNavigate?.(-1)}
                                             disabled={navIndex <= 0}
                                             className={`p-1 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}
-                                            title={t('attachments.olderTitle')}
-                                            aria-label={t('attachments.prevAria')}
+                                            title="Older message with attachments"
+                                            aria-label="Previous message with attachments"
                                         >
                                             <HiChevronLeft className="w-4 h-4" />
                                         </button>
@@ -139,15 +137,15 @@ const AttachmentModal = ({
                                             className={`min-w-[3.5rem] text-center font-mono text-xs font-semibold ${isDark ? 'text-gray-400' : 'text-gray-500'}`}
                                             title={navLabel}
                                         >
-                                            {navIndex >= navTotal ? t('attachments.current') : `${navIndex + 1}/${navTotal}`}
+                                            {navIndex >= navTotal ? 'Current' : `${navIndex + 1}/${navTotal}`}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => onNavigate?.(1)}
                                             disabled={navIndex >= navTotal}
                                             className={`p-1 rounded-md transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${isDark ? 'hover:bg-gray-800 text-gray-300' : 'hover:bg-gray-100 text-gray-600'}`}
-                                            title={t('attachments.newerTitle')}
-                                            aria-label={t('attachments.nextAria')}
+                                            title="Newer message with attachments"
+                                            aria-label="Next message with attachments"
                                         >
                                             <HiChevronRight className="w-4 h-4" />
                                         </button>
@@ -161,13 +159,13 @@ const AttachmentModal = ({
                                                 ? 'text-red-400/90 hover:text-red-400'
                                                 : 'text-red-600 hover:text-red-700'
                                             }`}
-                                        title={t('attachments.clearAllTitle')}
+                                        title="Clear all attachments"
                                     >
-                                        {t('attachments.clearAll')}
+                                        Clear All
                                     </button>
                                 )}
                             </div>
-                            <button type="button" onClick={onClose} className={`p-1 rounded-lg shrink-0 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`} aria-label={t('common.close')}>
+                            <button type="button" onClick={onClose} className={`p-1 rounded-lg shrink-0 ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-100'}`} aria-label="Close">
                                 <HiXMark className="w-5 h-5" />
                             </button>
                         </div>
@@ -182,15 +180,15 @@ const AttachmentModal = ({
                                             : (isDark ? 'text-gray-400 hover:text-gray-200' : 'text-gray-600 hover:text-gray-900')
                                         }`}
                                 >
-                                    {t(`attachments.tabs.${tab}`)}
+                                    {tab === 'pdfs' ? 'PDFs' : tab.charAt(0).toUpperCase() + tab.slice(1)}
                                 </button>
                             ))}
                         </div>
                         <div className="flex-1 overflow-y-auto p-4 space-y-2 min-h-[200px] max-h-[400px] custom-scrollbar">
                             {filteredAttachments.length === 0 ? (
                                 <div className={`text-center py-8 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                                    <p>{t('attachments.empty')}</p>
-                                    <p className="text-sm mt-1">{t('attachments.emptyHint')}</p>
+                                    <p>No attachments yet</p>
+                                    <p className="text-sm mt-1">Add images, PDFs, text files, or URLs below</p>
                                 </div>
                             ) : (
                                 filteredAttachments.map(attachment => (
@@ -251,27 +249,27 @@ const AttachmentModal = ({
 
                                 {/* Action buttons */}
                                 <div className="grid grid-cols-3 gap-3">
-                                    <button type="button" onClick={() => imageInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title={t('attachments.addImages')}>
+                                    <button type="button" onClick={() => imageInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add Images">
                                         <HiPhoto className="w-6 h-6" />
-                                        <span className="text-xs font-medium">{t('attachments.images')}</span>
+                                        <span className="text-xs font-medium">Images</span>
                                     </button>
-                                    <button type="button" onClick={() => pdfInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title={t('attachments.addPdfs')}>
+                                    <button type="button" onClick={() => pdfInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add PDFs">
                                         <HiDocument className="w-6 h-6" />
-                                        <span className="text-xs font-medium">{t('attachments.pdf')}</span>
+                                        <span className="text-xs font-medium">PDF</span>
                                     </button>
-                                    <button type="button" onClick={() => textInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title={t('attachments.addTextFile')}>
+                                    <button type="button" onClick={() => textInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add Text File">
                                         <HiDocumentText className="w-6 h-6" />
-                                        <span className="text-xs font-medium">{t('attachments.textFile')}</span>
+                                        <span className="text-xs font-medium">Text File</span>
                                     </button>
-                                    <button type="button" onClick={() => folderInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title={t('attachments.addFolder')}>
+                                    <button type="button" onClick={() => folderInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add Folder">
                                         <HiOutlineFolder className="w-6 h-6" />
-                                        <span className="text-xs font-medium">{t('attachments.folder')}</span>
+                                        <span className="text-xs font-medium">Folder</span>
                                     </button>
 
                                     {onAddMedia && (
-                                        <button type="button" onClick={() => mediaInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title={t('attachments.addMedia')}>
+                                        <button type="button" onClick={() => mediaInputRef.current?.click()} className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`} title="Add audio or video for transcription">
                                             <HiOutlineVideoCamera className="w-6 h-6" />
-                                            <span className="text-xs font-medium">{t('attachments.audioVideo')}</span>
+                                            <span className="text-xs font-medium">Audio/Video</span>
                                         </button>
                                     )}
 
@@ -281,10 +279,10 @@ const AttachmentModal = ({
                                             onClick={onReadPage}
                                             disabled={isReadingPage}
                                             className={`flex flex-col items-center justify-center gap-1.5 py-3 rounded-lg border transition-colors disabled:opacity-50 disabled:cursor-wait ${isDark ? 'border-gray-700 bg-gray-800/50 hover:bg-gray-800' : 'border-gray-200 bg-gray-50 hover:bg-gray-100'}`}
-                                            title={t('attachments.readPage')}
+                                            title="Read Current Page"
                                         >
                                             {isReadingPage ? <HiArrowPath className="w-6 h-6 animate-spin" /> : <HiOutlineComputerDesktop className="w-6 h-6" />}
-                                            <span className="text-xs font-medium">{t('attachments.readPageShort')}</span>
+                                            <span className="text-xs font-medium">Read Page</span>
                                         </button>
                                     )}
                                 </div>
@@ -294,13 +292,13 @@ const AttachmentModal = ({
                                     {isUrlFocused && urlHistory.length > 0 && (
                                         <div className={`absolute bottom-full left-0 right-0 mb-1 rounded-lg border shadow-xl overflow-hidden z-10 max-h-40 overflow-y-auto custom-scrollbar ${isDark ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'}`}>
                                             <div className={`flex items-center justify-between px-3 py-1.5 text-[10px] font-bold uppercase tracking-wider border-b ${isDark ? 'text-gray-500 border-gray-700' : 'text-gray-400 border-gray-100'}`}>
-                                                <span className="flex items-center gap-1"><HiClock className="w-3 h-3" /> {t('attachments.recentLinks')}</span>
+                                                <span className="flex items-center gap-1"><HiClock className="w-3 h-3" /> Recent links</span>
                                                 <button
                                                     type="button"
                                                     onMouseDown={(e) => { e.preventDefault(); clearUrlHistory(); setUrlHistory([]); }}
                                                     className="underline underline-offset-2 hover:opacity-80 normal-case tracking-normal"
                                                 >
-                                                    {t('common.clear')}
+                                                    Clear
                                                 </button>
                                             </div>
                                             {urlHistory.map((url) => (
@@ -321,8 +319,8 @@ const AttachmentModal = ({
                                                             setUrlHistory(getUrlHistory());
                                                         }}
                                                         className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${isDark ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}
-                                                        aria-label={t('attachments.removeFromHistory')}
-                                                        title={t('attachments.removeFromHistory')}
+                                                        aria-label="Remove from history"
+                                                        title="Remove from history"
                                                     >
                                                         <HiXMark className="w-3 h-3" />
                                                     </button>
@@ -345,7 +343,7 @@ const AttachmentModal = ({
                                         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddUrl(); } }}
                                         onFocus={() => setIsUrlFocused(true)}
                                         onBlur={() => setIsUrlFocused(false)}
-                                        placeholder={t('attachments.urlPlaceholder')}
+                                        placeholder="Web page, public GitHub url, or YouTube link"
                                         disabled={isScraping}
                                         className={`w-full text-sm pl-10 pr-20 py-2.5 rounded-lg border ${isDark ? 'bg-gray-800 border-gray-700 text-gray-100 placeholder-gray-500' : 'bg-white border-gray-300 text-gray-900 placeholder-gray-400'} focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60 disabled:cursor-not-allowed`}
                                     />
@@ -356,7 +354,7 @@ const AttachmentModal = ({
                                         disabled={!urlInput.trim() || isScraping}
                                         className={`absolute right-1.5 top-1/2 -translate-y-1/2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-wait ${isDark ? 'bg-blue-600 hover:bg-blue-500 text-white disabled:bg-blue-600/50' : 'bg-blue-600 hover:bg-blue-700 text-white disabled:bg-blue-600/50'}`}
                                     >
-                                        {isScraping ? t('attachments.reading') : t('attachments.read')}
+                                        {isScraping ? "Reading..." : "Read"}
                                     </button>
                                 </div>
                             </div>

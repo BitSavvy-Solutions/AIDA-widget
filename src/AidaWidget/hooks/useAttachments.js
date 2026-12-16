@@ -3,7 +3,6 @@ import { useState, useCallback } from 'react';
 import { SCRAPE_URL } from '../utils/apiConfig';
 import { MAX_PDF_BYTES, isImageFile, isPdfFile, isKnownTextFile } from '../utils/fileUtils';
 import { parseGitHubUrl, fetchGitHubFiles } from '../utils/githubFetcher';
-import { tApp } from '../i18n/tApp';
 
 // ===== URL history (localStorage, read by the AttachmentModal picker) =====
 const URL_HISTORY_KEY = 'aida-url-history';
@@ -158,7 +157,7 @@ export const useAttachments = () => {
             }
         } catch (e) {
             console.error('Failed to process PDF(s)', e);
-            alert(tApp('AIDA', 'attachments.processFailed'));
+            alert('Failed to process PDF file(s). Please try again.');
         }
     }, []);
 
@@ -175,7 +174,7 @@ export const useAttachments = () => {
             setAttachments(prev => [...prev, newAttachment]);
         } catch (e) {
             console.error('Failed to read text file', e);
-            alert(tApp('AIDA', 'attachments.readTextFailed'));
+            alert('Failed to read text file. Please try again.');
         }
     }, []);
 
@@ -207,11 +206,11 @@ export const useAttachments = () => {
                 setAttachments(prev => [...prev, ...newAttachments]);
             }
             if (newAttachments.length === 0 && filesWithPaths.length > 0) {
-                alert(tApp('AIDA', 'attachments.noSupportedText'));
+                alert('No supported text files found in the selected folder.');
             }
         } catch (error) {
             console.error('Failed to process folder', error);
-            alert(tApp('AIDA', 'attachments.folderError'));
+            alert('An error occurred while processing the folder.');
         }
     }, []);
 
@@ -261,7 +260,7 @@ export const useAttachments = () => {
         try {
             new URL(trimmedUrl);
         } catch {
-            alert(tApp('AIDA', 'attachments.invalidUrl'));
+            alert('Please enter a valid URL');
             return;
         }
 

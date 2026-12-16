@@ -1,11 +1,8 @@
 /* src/AidaWidget/AttachmentPreview.jsx */
 import React from 'react';
 import { HiArrowLeft } from 'react-icons/hi2';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const AttachmentPreview = ({ attachment, onBack, theme = 'dark' }) => {
-    const { t } = useAppTranslation('AIDA');
-
     if (!attachment) return null;
 
     // This component is now more generic and can preview any string content,
@@ -25,7 +22,7 @@ const AttachmentPreview = ({ attachment, onBack, theme = 'dark' }) => {
                     type="button"
                     onClick={onBack}
                     className={`p-1 rounded-lg ${isDark ? 'hover:bg-gray-800' : 'hover:bg-gray-200'}`}
-                    aria-label={t('attachments.backToAttachments')}
+                    aria-label="Back to attachments"
                 >
                     <HiArrowLeft className="w-5 h-5" />
                 </button>
@@ -34,7 +31,7 @@ const AttachmentPreview = ({ attachment, onBack, theme = 'dark' }) => {
                         {attachment.name}
                     </h2>
                     <p className={`text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                        {t('attachments.textPreview')}
+                        Text File Preview
                     </p>
                 </div>
             </div>

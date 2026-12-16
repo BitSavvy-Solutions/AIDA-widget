@@ -11,7 +11,6 @@ import {
   HiChevronLeft
 } from 'react-icons/hi2';
 import { LuDumbbell, LuStethoscope, LuPawPrint } from 'react-icons/lu';
-import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 // --- Constants ---
 export const BRAND_COLOR = '#FF5F90';
@@ -34,48 +33,46 @@ const StethoscopeIcon = createLucideIcon(LuStethoscope);
 const PawPrintIcon = createLucideIcon(LuPawPrint);
 
 // --- Options ---
-// Labels resolve through aida.json (projectAppearance.colors.* / .icons.*)
-// at render time, so the arrays stay pure data.
 export const PROJECT_COLOR_OPTIONS = [
-  { value: DEFAULT_PROJECT_ICON_COLOR, labelKey: 'projectAppearance.colors.neutral' },
-  { value: '#F87171', labelKey: 'projectAppearance.colors.red' },
-  { value: '#FB923C', labelKey: 'projectAppearance.colors.orange' },
-  { value: '#FACC15', labelKey: 'projectAppearance.colors.yellow' },
-  { value: '#34D399', labelKey: 'projectAppearance.colors.green' },
-  { value: '#38BDF8', labelKey: 'projectAppearance.colors.sky' },
-  { value: '#818CF8', labelKey: 'projectAppearance.colors.indigo' },
-  { value: '#F472B6', labelKey: 'projectAppearance.colors.pink' }
+  { value: DEFAULT_PROJECT_ICON_COLOR, label: 'Neutral' },
+  { value: '#F87171', label: 'Red' },
+  { value: '#FB923C', label: 'Orange' },
+  { value: '#FACC15', label: 'Yellow' },
+  { value: '#34D399', label: 'Green' },
+  { value: '#38BDF8', label: 'Sky' },
+  { value: '#818CF8', label: 'Indigo' },
+  { value: '#F472B6', label: 'Pink' }
 ];
 
 export const PROJECT_ICON_OPTIONS = [
-  { key: 'notebook', labelKey: 'projectAppearance.icons.notebook', Icon: NotebookIcon },
-  { key: 'folder', labelKey: 'projectAppearance.icons.folder', Icon: HiOutlineFolder },
-  { key: 'bank', labelKey: 'projectAppearance.icons.bank', Icon: HiOutlineBanknotes },
-  { key: 'cap', labelKey: 'projectAppearance.icons.cap', Icon: HiOutlineAcademicCap },
-  { key: 'pencil', labelKey: 'projectAppearance.icons.pencil', Icon: HiOutlinePencilSquare },
-  { key: 'code', labelKey: 'projectAppearance.icons.code', Icon: HiOutlineCodeBracketSquare },
-  { key: 'photo', labelKey: 'projectAppearance.icons.photo', Icon: HiOutlinePhoto },
-  { key: 'music', labelKey: 'projectAppearance.icons.music', Icon: HiOutlineMusicalNote },
-  { key: 'trash', labelKey: 'projectAppearance.icons.trash', Icon: HiOutlineTrash },
-  { key: 'spark', labelKey: 'projectAppearance.icons.spark', Icon: HiOutlineSparkles },
-  { key: 'bulb', labelKey: 'projectAppearance.icons.bulb', Icon: HiOutlineLightBulb },
-  { key: 'beaker', labelKey: 'projectAppearance.icons.beaker', Icon: HiOutlineBeaker },
-  { key: 'heart', labelKey: 'projectAppearance.icons.heart', Icon: HiOutlineHeart },
-  { key: 'fitness', labelKey: 'projectAppearance.icons.fitness', Icon: DumbbellIcon },
-  { key: 'healthcare', labelKey: 'projectAppearance.icons.healthcare', Icon: StethoscopeIcon },
-  { key: 'pets', labelKey: 'projectAppearance.icons.pets', Icon: PawPrintIcon },
-  { key: 'briefcase', labelKey: 'projectAppearance.icons.briefcase', Icon: HiOutlineBriefcase },
-  { key: 'globe', labelKey: 'projectAppearance.icons.globe', Icon: HiOutlineGlobeAlt },
-  { key: 'shield', labelKey: 'projectAppearance.icons.shield', Icon: HiOutlineShieldCheck },
-  { key: 'chat', labelKey: 'projectAppearance.icons.chat', Icon: HiOutlineChatBubbleOvalLeft },
-  { key: 'bolt', labelKey: 'projectAppearance.icons.bolt', Icon: HiOutlineBolt },
-  { key: 'chart', labelKey: 'projectAppearance.icons.chart', Icon: HiOutlineChartBar },
-  { key: 'rocket', labelKey: 'projectAppearance.icons.rocket', Icon: HiOutlineRocketLaunch },
-  { key: 'wrench', labelKey: 'projectAppearance.icons.wrench', Icon: HiOutlineWrenchScrewdriver },
-  { key: 'envelope', labelKey: 'projectAppearance.icons.envelope', Icon: HiOutlineEnvelope },
-  { key: 'stack', labelKey: 'projectAppearance.icons.stack', Icon: HiOutlineCircleStack },
-  { key: 'building', labelKey: 'projectAppearance.icons.building', Icon: HiOutlineBuildingOffice },
-  { key: 'cog', labelKey: 'projectAppearance.icons.cog', Icon: HiOutlineCog6Tooth },
+  { key: 'notebook', label: 'Notebook', Icon: NotebookIcon },
+  { key: 'folder', label: 'Folder', Icon: HiOutlineFolder },
+  { key: 'bank', label: 'Budget', Icon: HiOutlineBanknotes },
+  { key: 'cap', label: 'Academics', Icon: HiOutlineAcademicCap },
+  { key: 'pencil', label: 'Writing', Icon: HiOutlinePencilSquare },
+  { key: 'code', label: 'Code', Icon: HiOutlineCodeBracketSquare },
+  { key: 'photo', label: 'Media', Icon: HiOutlinePhoto },
+  { key: 'music', label: 'Music', Icon: HiOutlineMusicalNote },
+  { key: 'trash', label: 'Cleanup', Icon: HiOutlineTrash },
+  { key: 'spark', label: 'Ideas', Icon: HiOutlineSparkles },
+  { key: 'bulb', label: 'Insights', Icon: HiOutlineLightBulb },
+  { key: 'beaker', label: 'Lab', Icon: HiOutlineBeaker },
+  { key: 'heart', label: 'Wellness', Icon: HiOutlineHeart },
+  { key: 'fitness', label: 'Fitness', Icon: DumbbellIcon },
+  { key: 'healthcare', label: 'Healthcare', Icon: StethoscopeIcon },
+  { key: 'pets', label: 'Pets', Icon: PawPrintIcon },
+  { key: 'briefcase', label: 'Work', Icon: HiOutlineBriefcase },
+  { key: 'globe', label: 'Global', Icon: HiOutlineGlobeAlt },
+  { key: 'shield', label: 'Security', Icon: HiOutlineShieldCheck },
+  { key: 'chat', label: 'Comm', Icon: HiOutlineChatBubbleOvalLeft },
+  { key: 'bolt', label: 'Energy', Icon: HiOutlineBolt },
+  { key: 'chart', label: 'Analytics', Icon: HiOutlineChartBar },
+  { key: 'rocket', label: 'Launch', Icon: HiOutlineRocketLaunch },
+  { key: 'wrench', label: 'Tools', Icon: HiOutlineWrenchScrewdriver },
+  { key: 'envelope', label: 'Inbox', Icon: HiOutlineEnvelope },
+  { key: 'stack', label: 'Data', Icon: HiOutlineCircleStack },
+  { key: 'building', label: 'Office', Icon: HiOutlineBuildingOffice },
+  { key: 'cog', label: 'Settings', Icon: HiOutlineCog6Tooth },
 ];
 
 // --- Helper ---
@@ -98,7 +95,6 @@ export const ProjectIconPicker = ({
     onClose, 
     theme = 'dark' 
 }) => {
-    const { t } = useAppTranslation('AIDA');
     if (!project) return null;
 
     const isDark = theme === 'dark';
@@ -115,15 +111,13 @@ export const ProjectIconPicker = ({
                     <button 
                         onClick={onBack}
                         className={`p-1 -ml-1 rounded ${bgHover} ${subTextColor} hover:text-current transition-colors`}
-                        aria-label={t('common.back')}
+                        aria-label="Back"
                     >
                         <HiChevronLeft className="w-4 h-4" />
                     </button>
                 )}
                 <span className={`text-xs font-semibold ${textColor} truncate`}>
-                    {onBack
-                        ? t('projectAppearance.editTitle', { name: project.name })
-                        : t('projectAppearance.chooseIcon')}
+                    {onBack ? `Edit "${project.name}"` : 'Choose Icon'}
                 </span>
             </div>
             
@@ -131,19 +125,18 @@ export const ProjectIconPicker = ({
             <div className="p-3 space-y-3 overflow-y-auto custom-scrollbar flex-1 min-h-0">
                 {/* Color Picker */}
                 <div className="space-y-1">
-                    <span className={`text-[10px] uppercase tracking-wider font-semibold ${subTextColor}`}>{t('projectAppearance.color')}</span>
+                    <span className={`text-[10px] uppercase tracking-wider font-semibold ${subTextColor}`}>Color</span>
                     <div className="flex gap-1 flex-wrap">
                         {PROJECT_COLOR_OPTIONS.map((option) => {
                             const isSelected = (project.iconColor || DEFAULT_PROJECT_ICON_COLOR) === option.value;
-                            const label = t(option.labelKey);
                             return (
                                 <button
                                     key={option.value}
                                     onClick={() => onUpdate(project.id, { iconColor: option.value })}
                                     className={`w-6 h-6 rounded-full border-2 transition-transform hover:scale-110 focus:outline-none ${isSelected ? 'border-white ring-2 ring-brand-coral/50' : 'border-transparent'}`}
                                     style={{ backgroundColor: option.value }}
-                                    title={label}
-                                    aria-label={t('projectAppearance.selectColorAria', { label })}
+                                    title={option.label}
+                                    aria-label={`Select ${option.label} color`}
                                 />
                             );
                         })}
@@ -152,19 +145,18 @@ export const ProjectIconPicker = ({
 
                 {/* Icon Picker */}
                 <div className="space-y-1">
-                    <span className={`text-[10px] uppercase tracking-wider font-semibold ${subTextColor}`}>{t('projectAppearance.icon')}</span>
+                    <span className={`text-[10px] uppercase tracking-wider font-semibold ${subTextColor}`}>Icon</span>
                     <div className="grid grid-cols-6 gap-1">
                         {PROJECT_ICON_OPTIONS.map((option) => {
                             const OptionIcon = option.Icon || NotebookIcon;
                             const isSelected = (project.iconKey || 'notebook') === option.key;
-                            const label = t(option.labelKey);
                             return (
                                 <button
                                     key={option.key}
                                     onClick={() => onUpdate(project.id, { iconKey: option.key })}
                                     className={`h-7 w-7 rounded flex items-center justify-center transition-colors ${isSelected ? 'bg-brand-coral text-white' : `${isDark ? 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white' : 'bg-gray-100 text-gray-500 hover:bg-gray-200 hover:text-gray-900'}`}`}
-                                    title={label}
-                                    aria-label={t('projectAppearance.selectIconAria', { label })}
+                                    title={option.label}
+                                    aria-label={`Select ${option.label} icon`}
                                 >
                                     <OptionIcon className="w-4 h-4" />
                                 </button>
@@ -181,7 +173,7 @@ export const ProjectIconPicker = ({
                         onClick={onClose}
                         className="w-full py-1.5 rounded bg-brand-coral hover:bg-brand-coral/90 text-white text-xs font-semibold transition-colors shadow-sm"
                     >
-                        {t('common.done')}
+                        Done
                     </button>
                 </div>
             )}
