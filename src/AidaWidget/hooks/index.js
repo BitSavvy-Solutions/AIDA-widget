@@ -5,7 +5,7 @@ export { useChatMessages } from './useChatMessages';
 export { useResizableSidebar } from './useResizableSidebar';
 export { useChatHistory } from './useChatHistory';
 export { useChatAPI } from './useChatAPI';
-export { useVoiceInput } from './useVoiceInput';
+export { useVoiceInput, LARGE_MEDIA_BYTES } from './useVoiceInput';
 export { useCountdown } from './useTimers';
 export { useAttachments } from './useAttachments';
 export * from './useDisplayAnimation';

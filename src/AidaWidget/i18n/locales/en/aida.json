@@ -462,8 +462,7 @@
     "hooks": {
       "voice": {
         "micError": "Could not access the microphone. Please check your browser permissions.",
-        "tooLarge": "\"{{name}}\" is too large to process in the browser (limit {{limit}} MB).",
-        "tooLargeConvert": "\"{{name}}\" is too large to convert in the browser (limit {{limit}} MB)."
-      }
+        "largeVideoConfirm": "\"{{name}}\" is {{size}} MB. Converting a video this large runs entirely in this browser tab and can destabilize or crash it. Continue anyway?"
+        }
     }
   }
