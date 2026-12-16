@@ -1,6 +1,7 @@
 // src/AidaWidget/ChatInput.jsx
 import React, { useState, useMemo, useRef, useCallback, useEffect, useLayoutEffect, memo } from 'react';
 import { createPortal } from 'react-dom';
+import { Trans } from 'react-i18next';
 import {
     HiPaperAirplane, HiOutlineMicrophone, HiStop, HiArrowPath, HiXMark,
     HiChevronDown, HiOutlineGlobeAlt, HiLightBulb, HiPhoto, HiChatBubbleLeftRight,
@@ -12,6 +13,7 @@ import AttachmentButton from './AttachmentButton';
 import ContextSelector from './ContextSelector';
 import ReasoningSelector from './ReasoningSelector';
 import ToolbarModal from './ToolbarModal';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const TOOLBAR_GAP = 8;
 const MODEL_MAX_CHARS_MEDIUM = 20;
@@ -23,11 +25,12 @@ const MODEL_MAX_CHARS_MIN = 10;
 const MODEL_PAGE_SIZE = 40;
 
 // Sort orders for the model list. The header button cycles through these.
+// Labels live in aida.json under chat.model.sort.* so they translate.
 const SORT_MODES = [
-    { key: 'cost-asc', label: 'Price: low to high', short: 'Price ↑' },
-    { key: 'cost-desc', label: 'Price: high to low', short: 'Price ↓' },
-    { key: 'alpha-asc', label: 'Name: A to Z', short: 'A to Z' },
-    { key: 'alpha-desc', label: 'Name: Z to A', short: 'Z to A' },
+    { key: 'cost-asc', labelKey: 'chat.model.sort.priceAsc', shortKey: 'chat.model.sort.priceAscShort' },
+    { key: 'cost-desc', labelKey: 'chat.model.sort.priceDesc', shortKey: 'chat.model.sort.priceDescShort' },
+    { key: 'alpha-asc', labelKey: 'chat.model.sort.alphaAsc', shortKey: 'chat.model.sort.alphaAscShort' },
+    { key: 'alpha-desc', labelKey: 'chat.model.sort.alphaDesc', shortKey: 'chat.model.sort.alphaDescShort' },
 ];
 
 const formatPrice = (priceValue) => {
@@ -61,6 +64,7 @@ const formatTime = (seconds) => {
 };
 
 const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
+    const { t } = useAppTranslation('AIDA');
     const { url, duration, isTranscribing, error, name } = recording;
     const [isPlaying, setIsPlaying] = useState(false);
     const audioRef = useRef(null);
@@ -81,17 +85,17 @@ const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
 
     return (
         <span className="audio-capsule">
-            <button onClick={handlePlay} className="capsule-btn" title="Play">
+            <button onClick={handlePlay} className="capsule-btn" title={t('chat.capsule.play')}>
                 {isPlaying ? <HiPause className="w-3 h-3" /> : <HiPlay className="w-3 h-3" />}
             </button>
             <span className="capsule-duration">{formatTime(duration)}</span>
-            <button onClick={onDownload} className="capsule-btn" title="Download">
+            <button onClick={onDownload} className="capsule-btn" title={t('chat.capsule.download')}>
                 <HiArrowDownTray className="w-3 h-3" />
             </button>
-            <button onClick={onRetranscribe} disabled={isTranscribing} className="capsule-btn" title="Retranscribe">
+            <button onClick={onRetranscribe} disabled={isTranscribing} className="capsule-btn" title={t('chat.capsule.retranscribe')}>
                 <HiArrowPath className={`w-3 h-3 ${isTranscribing ? 'animate-spin' : ''}`} />
             </button>
-            <button onClick={onRemove} className="capsule-btn" title="Remove">
+            <button onClick={onRemove} className="capsule-btn" title={t('chat.capsule.remove')}>
                 <HiXMark className="w-3 h-3" />
             </button>
             {error && <span className="capsule-error">{error}</span>}
@@ -105,6 +109,7 @@ const AudioCapsule = ({ recording, onDownload, onRetranscribe, onRemove }) => {
 // line under the pill fills with progress. Used for both video files and
 // audio files in formats the transcription endpoint does not accept.
 const VideoCapsule = ({ recording, onRemove, onRetry }) => {
+    const { t } = useAppTranslation('AIDA');
     const { name, conversionStatus, conversionProgress, ffmpegLoaded, error } = recording;
     const isWorking = conversionStatus === 'loading-ffmpeg' || conversionStatus === 'converting';
 
@@ -115,18 +120,18 @@ const VideoCapsule = ({ recording, onRemove, onRetry }) => {
                 <HiArrowPath className="w-3 h-3 animate-spin shrink-0" aria-hidden="true" />
             )}
             <span className="capsule-label">
-                {conversionStatus === 'loading-ffmpeg' && 'Loading converter...'}
+                {conversionStatus === 'loading-ffmpeg' && t('chat.capsule.loadingConverter')}
                 {conversionStatus === 'converting' && `${conversionProgress}%`}
-                {conversionStatus === 'error' && (error || 'Conversion failed')}
+                {conversionStatus === 'error' && (error || t('chat.capsule.conversionFailed'))}
             </span>
             {conversionStatus === 'error' && (
-                <button onClick={onRetry} className="capsule-btn" title="Retry conversion" aria-label="Retry conversion">
+                <button onClick={onRetry} className="capsule-btn" title={t('chat.capsule.retryConversion')} aria-label={t('chat.capsule.retryConversion')}>
                     <HiArrowPath className="w-3 h-3" />
                 </button>
             )}
             <button onClick={onRemove} className="capsule-btn"
-                title={isWorking ? 'Cancel conversion' : 'Remove'}
-                aria-label={isWorking ? 'Cancel conversion' : 'Remove'}>
+                title={isWorking ? t('chat.capsule.cancelConversion') : t('chat.capsule.remove')}
+                aria-label={isWorking ? t('chat.capsule.cancelConversion') : t('chat.capsule.remove')}>
                 <HiXMark className="w-3 h-3" />
             </button>
             {conversionStatus === 'converting' && (
@@ -140,17 +145,18 @@ const VideoCapsule = ({ recording, onRemove, onRetry }) => {
 
 // Memoized: badges only re-render when the modality string actually changes.
 const ModularBadges = memo(function ModularBadges({ modality }) {
+    const { t } = useAppTranslation('AIDA');
     if (!modality) return null;
     const parts = modality.split('->');
     if (parts.length !== 2) return <span className="text-xs opacity-60">{modality}</span>;
     const [inputsRaw, outputsRaw] = parts;
 
     const getIcon = (type) => {
-        if (type.includes('text')) return { Icon: HiOutlineDocument, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/25', label: 'Text' };
-        if (type.includes('image')) return { Icon: HiPhoto, color: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/25', label: 'Image' };
-        if (type.includes('audio')) return { Icon: HiOutlineMicrophone, color: 'text-emerald-400', bg: 'bg-emerald-400/10', border: 'border-emerald-400/25', label: 'Audio' };
-        if (type.includes('video')) return { Icon: HiOutlineRectangleStack, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/25', label: 'Video' };
-        if (type.includes('file')) return { Icon: HiOutlineDocument, color: 'text-orange-400', bg: 'bg-orange-400/10', border: 'border-orange-400/25', label: 'File' };
+        if (type.includes('text')) return { Icon: HiOutlineDocument, color: 'text-blue-400', bg: 'bg-blue-400/10', border: 'border-blue-400/25', label: t('badges.text') };
+        if (type.includes('image')) return { Icon: HiPhoto, color: 'text-amber-400', bg: 'bg-amber-400/10', border: 'border-amber-400/25', label: t('badges.image') };
+        if (type.includes('audio')) return { Icon: HiOutlineMicrophone, color: 'text-emerald-400', bg: 'bg-emerald-400/10', border: 'border-emerald-400/25', label: t('badges.audio') };
+        if (type.includes('video')) return { Icon: HiOutlineRectangleStack, color: 'text-purple-400', bg: 'bg-purple-400/10', border: 'border-purple-400/25', label: t('badges.video') };
+        if (type.includes('file')) return { Icon: HiOutlineDocument, color: 'text-orange-400', bg: 'bg-orange-400/10', border: 'border-orange-400/25', label: t('badges.file') };
         return { Icon: HiOutlineDocument, color: 'text-gray-400', bg: 'bg-gray-400/10', border: 'border-gray-400/25', label: type };
     };
 
@@ -218,6 +224,7 @@ const ModelOption = memo(function ModelOption({
     onOpenModelPage,
     registerItemRef,
 }) {
+    const { t } = useAppTranslation('AIDA');
     const visuals = getModelVisuals(opt.category || 'chat', isDark);
     const Icon = visuals.icon;
 
@@ -280,8 +287,8 @@ const ModelOption = memo(function ModelOption({
                                         ? 'border-gray-600 text-gray-300 hover:bg-gray-600/60 hover:text-white'
                                         : 'border-gray-300 text-gray-500 hover:bg-gray-100 hover:text-gray-800'
                                 }`}
-                                aria-label={`Open details page for ${opt.label}`}
-                                title={`View ${opt.label} details`}
+                                aria-label={t('chat.model.detailsAria', { label: opt.label })}
+                                title={t('chat.model.detailsTitle', { label: opt.label })}
                             >
                                 <HiInformationCircle className="w-4 h-4" />
                             </button>
@@ -385,6 +392,7 @@ const ChatInput = ({
     onOpenOllamaSettings,
     onOpenChromeAISettings,
 }) => {
+    const { t } = useAppTranslation('AIDA');
     const [isHoveringSend, setIsHoveringSend] = useState(false);
     const [isHoveringRecord, setIsHoveringRecord] = useState(false);
 
@@ -452,16 +460,10 @@ const ChatInput = ({
         error: 'bg-red-400',
     }[chromeStatus] || 'bg-gray-500';
 
-    const CHROME_STATUS_LABELS = {
-        checking: 'Checking',
-        available: 'Ready',
-        downloadable: 'Needs download',
-        downloading: 'Downloading',
-        unavailable: 'Unavailable',
-        unsupported: 'Not supported',
-        'flag-disabled': 'Flag off',
-        error: 'Error',
-    };
+    // Chromium status labels resolve through aida.json (chat.chromeStatus.*).
+    const CHROME_STATUS_KEYS = ['checking', 'available', 'downloadable', 'downloading', 'unavailable', 'unsupported', 'flag-disabled', 'error'];
+    const chromeStatusLabel = (status) =>
+        CHROME_STATUS_KEYS.includes(status) ? t(`chat.chromeStatus.${status}`) : t('chat.chromeStatus.unavailable');
 
     useEffect(() => {
         if (onSearchModels) {
@@ -533,6 +535,8 @@ const ChatInput = ({
     }, [modelMinCost, modelMaxCost, costExtent]);
 
     const currentSortMode = SORT_MODES.find((m) => m.key === sortMode) || SORT_MODES[0];
+    const currentSortModeLabel = t(currentSortMode.labelKey);
+    const currentSortModeShort = t(currentSortMode.shortKey);
 
     const cycleSortMode = useCallback(() => {
         setSortMode((prev) => {
@@ -1073,7 +1077,7 @@ const ChatInput = ({
         const visibilityClass = isPillMode ? 'invisible pointer-events-none opacity-0' : '';
         if (isLoading) {
             return (
-                <button type="button" onClick={onStopStreaming} className={`ml-2 p-2 rounded-full bg-[#2f3645] hover:bg-[#3a4254] ${visibilityClass}`} aria-label="Stop response generation">
+                <button type="button" onClick={onStopStreaming} className={`ml-2 p-2 rounded-full bg-[#2f3645] hover:bg-[#3a4254] ${visibilityClass}`} aria-label={t('chat.stop')}>
                     <HiStop className="w-5 h-5 text-[#ff6bbd]" />
                 </button>
             );
@@ -1086,7 +1090,7 @@ const ChatInput = ({
                     onMouseLeave={() => { setIsHoveringSend(false); setIsSendTimerPaused(false); }}
                     className={`ml-2 flex items-center justify-center timer-button !w-9 !h-9 ${visibilityClass}`}
                     style={{ animationPlayState: isHoveringSend ? 'paused' : 'running' }}
-                    aria-label="Cancel auto-send"
+                    aria-label={t('chat.cancelAutoSend')}
                 >
                     {isHoveringSend ? <HiXMark className="h-5 w-5 text-white" /> : <span className={`${isDark ? 'text-white' : 'text-gray-900'} font-bold text-base`}>{autoSendCountdown}</span>}
                 </button>
@@ -1102,7 +1106,7 @@ const ChatInput = ({
                     ? isDisabled ? 'bg-gray-600' : 'bg-gray-700 hover:bg-gray-600'
                     : isDisabled ? 'bg-gray-300' : 'bg-gray-900 hover:bg-gray-700'
                     } ${visibilityClass}`}
-                aria-label="Send Message"
+                aria-label={t('chat.send')}
             >
                 <HiPaperAirplane className={`w-5 h-5 ${isDisabled ? isDark ? 'text-gray-300' : 'text-gray-500' : 'text-white'}`} />
             </button>
@@ -1121,7 +1125,7 @@ const ChatInput = ({
                     onMouseLeave={() => { setIsHoveringRecord(false); setIsRecordTimerPaused(false); }}
                     className={`${pillBaseClass} justify-center record-timer-button !w-9 !h-9`}
                     style={{ animationPlayState: isHoveringRecord ? 'paused' : 'running' }}
-                    aria-label="Cancel auto-record"
+                    aria-label={t('chat.cancelAutoRecord')}
                 >
                     {isHoveringRecord ? <HiXMark className="h-5 w-5 text-white" /> : <span className="text-white font-bold text-base">{autoRecordCountdown}</span>}
                 </button>
@@ -1132,7 +1136,7 @@ const ChatInput = ({
                 <button
                     onClick={handleRecordButtonClick}
                     className={`${pillBaseClass} gap-2 !rounded-full !px-3 !py-2 !w-auto !h-auto text-white shadow-md transition-all duration-200 ${pillBgColor}`}
-                    aria-label="Stop Recording"
+                    aria-label={t('chat.stopRecording')}
                 >
                     <HiStop className="h-5 w-5 flex-shrink-0" />
                     <span className="font-mono text-sm font-medium tracking-wider">{formatTime(elapsedTime)}</span>
@@ -1151,7 +1155,7 @@ const ChatInput = ({
                     disabled={autoSendCountdown !== null}
                     className={`${marginClass} p-2 rounded-full text-white transition-all duration-200 disabled:opacity-50 ${isDark ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-900 hover:bg-gray-700'
                         } ${micVisibilityClass}`}
-                    aria-label="Start Recording"
+                    aria-label={t('chat.record')}
                 >
                     <HiOutlineMicrophone className="w-5 h-5" />
                 </button>
@@ -1175,7 +1179,7 @@ const ChatInput = ({
             <div className="flex flex-col min-w-0 flex-1 gap-0.5">
                 <span className="font-semibold text-sm truncate">{opt.label}</span>
                 <span className="text-[11px] opacity-80">
-                    {CHROME_STATUS_LABELS[opt.status] || 'Unavailable'} · Manage
+                    {t('chat.model.chromeManage', { status: chromeStatusLabel(opt.status) })}
                 </span>
             </div>
         </button>
@@ -1191,8 +1195,8 @@ const ChatInput = ({
                 : isDark ? 'text-gray-300 hover:bg-gray-700' : 'text-gray-700 hover:bg-gray-100'
                 }`}
             aria-pressed={isWebSearchEnabled && !isLocalModelSelected}
-            aria-label="Toggle web search"
-            title={isLocalModelSelected ? 'Web search is not available for local models' : 'Toggle web search'}
+            aria-label={t('chat.webSearch.toggle')}
+            title={isLocalModelSelected ? t('chat.webSearch.unavailableLocal') : t('chat.webSearch.toggle')}
         >
             <HiOutlineGlobeAlt className="h-6 w-6" />
         </button>
@@ -1210,10 +1214,10 @@ const ChatInput = ({
                     value={modelSearchQuery}
                     onChange={(e) => setModelSearchQuery(e.target.value)}
                     onKeyDown={handleModelSearchKeyDown}
-                    placeholder="Search models..."
+                    placeholder={t('chat.model.searchPlaceholder')}
                     autoComplete="off"
                     className={`flex-1 bg-transparent text-xs outline-none placeholder-gray-500 ${isDark ? 'text-gray-200' : 'text-gray-800'}`}
-                    aria-label="Search AI models"
+                    aria-label={t('chat.model.searchAria')}
                 />
                 {modelSearchQuery && (
                     <button
@@ -1223,7 +1227,7 @@ const ChatInput = ({
                             modelSearchRef.current?.focus();
                         }}
                         className={`flex-shrink-0 p-0.5 rounded transition-colors ${isDark ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}
-                        aria-label="Clear search"
+                        aria-label={t('chat.model.clearSearch')}
                     >
                         <HiXMark className="w-3 h-3" />
                     </button>
@@ -1234,7 +1238,7 @@ const ChatInput = ({
                 {costExtent && (
                     <div className="flex items-center gap-1.5 flex-1 min-w-0">
                         <span className={`text-[10px] font-semibold uppercase tracking-wider flex-shrink-0 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                            Out
+                            {t('chat.model.costOut')}
                         </span>
                         <div className="dual-range flex-1 min-w-0">
                             <input
@@ -1247,7 +1251,7 @@ const ChatInput = ({
                                     const v = Number(e.target.value);
                                     setModelMinCost(Math.min(v, modelMaxCost ?? costExtent.max));
                                 }}
-                                aria-label="Minimum model cost per million tokens"
+                                aria-label={t('chat.model.costMinAria')}
                             />
                             <input
                                 type="range"
@@ -1259,7 +1263,7 @@ const ChatInput = ({
                                     const v = Number(e.target.value);
                                     setModelMaxCost(Math.max(v, modelMinCost ?? costExtent.min));
                                 }}
-                                aria-label="Maximum model cost per million tokens"
+                                aria-label={t('chat.model.costMaxAria')}
                             />
                         </div>
                         <input
@@ -1273,7 +1277,7 @@ const ChatInput = ({
                                 setModelMinCost(Math.min(Math.max(v, costExtent.min), modelMaxCost ?? costExtent.max));
                             }}
                             className={`cost-input ${isDark ? 'bg-gray-950 text-gray-200' : 'bg-white text-gray-800'}`}
-                            aria-label="Minimum cost"
+                            aria-label={t('chat.model.costMin')}
                         />
                         <span className={`text-[10px] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>-</span>
                         <input
@@ -1287,7 +1291,7 @@ const ChatInput = ({
                                 setModelMaxCost(Math.max(Math.min(v, costExtent.max), modelMinCost ?? costExtent.min));
                             }}
                             className={`cost-input ${isDark ? 'bg-gray-950 text-gray-200' : 'bg-white text-gray-800'}`}
-                            aria-label="Maximum cost"
+                            aria-label={t('chat.model.costMax')}
                         />
                         <button
                             type="button"
@@ -1297,7 +1301,7 @@ const ChatInput = ({
                             }}
                             className={`text-[10px] underline underline-offset-2 flex-shrink-0 ${isDark ? 'text-gray-500 hover:text-gray-300' : 'text-gray-400 hover:text-gray-600'}`}
                         >
-                            Reset
+                            {t('chat.model.reset')}
                         </button>
                     </div>
                 )}
@@ -1310,15 +1314,15 @@ const ChatInput = ({
                             ? 'bg-gray-800 text-gray-400 border-gray-700 hover:text-gray-200'
                             : 'bg-gray-100 text-gray-500 border-gray-200 hover:text-gray-700'
                     }`}
-                    title={`Sort: ${currentSortMode.label}. Click to change.`}
-                    aria-label={`Sort models: ${currentSortMode.label}. Click to change sort order.`}
+                    title={t('chat.model.sortTitle', { label: currentSortModeLabel })}
+                    aria-label={t('chat.model.sortAria', { label: currentSortModeLabel })}
                 >
                     <HiOutlineArrowsUpDown className="w-3 h-3" />
-                    <span>{currentSortMode.short}</span>
+                    <span>{currentSortModeShort}</span>
                 </button>
             </div>
         </div>
-    ), [isDark, modelSearchQuery, handleModelSearchKeyDown, costExtent, modelMinCost, modelMaxCost, sortMode, currentSortMode, cycleSortMode]);
+    ), [isDark, modelSearchQuery, handleModelSearchKeyDown, costExtent, modelMinCost, modelMaxCost, sortMode, currentSortMode, currentSortModeLabel, currentSortModeShort, cycleSortMode, t]);
 
     const renderModelControl = () => {
         const modelLabelMaxChars = overflowKeys.includes('model') ? undefined : modelMaxChars;
@@ -1332,8 +1336,8 @@ const ChatInput = ({
                         } ${currentVisuals.colorClass} ${currentVisuals.borderClass} ${currentVisuals.bgClass}`}
                     aria-haspopup="listbox"
                     aria-expanded={isModelMenuOpen}
-                    aria-label={`Select AI model. Current: ${selectedModelLabel}. Press Tab to open.`}
-                    title={`${selectedModelLabel} (Tab)`}
+                    aria-label={t('chat.model.selectAria', { label: selectedModelLabel })}
+                    title={t('chat.model.selectTitle', { label: selectedModelLabel })}
                 >
                     <CurrentIcon className="h-4 w-4 flex-shrink-0" />
                     <span
@@ -1349,7 +1353,7 @@ const ChatInput = ({
                 <ToolbarModal
                     isOpen={isModelMenuOpen}
                     onClose={closeModelMenu}
-                    ariaLabel="Choose AI model"
+                    ariaLabel={t('chat.model.chooseAria')}
                     triggerRef={modelMenuRef}
                     isDark={isDark}
                     role="listbox"
@@ -1360,23 +1364,23 @@ const ChatInput = ({
                         <div className={`px-3 py-2 border-t flex items-center justify-between gap-2 shrink-0 text-[10px] ${isDark ? 'border-gray-700/80 bg-gray-900/30 text-gray-600' : 'border-gray-100 bg-gray-50 text-gray-500'
                             }`}>
                             <span className="font-mono font-bold">↑↓</span>
-                            <span>Navigate</span>
+                            <span>{t('chat.footer.navigate')}</span>
                             <span className="font-mono font-bold">⏎</span>
-                            <span>Select</span>
+                            <span>{t('chat.footer.select')}</span>
                             <span className="font-mono font-bold">Esc</span>
-                            <span>Close</span>
+                            <span>{t('chat.footer.close')}</span>
                         </div>
                     }
                 >
                     {isSearchingModels ? (
                         <div className="flex items-center justify-center py-5">
                             <HiArrowPath className="w-5 h-5 animate-spin text-gray-400" />
-                            <span className="ml-2 text-xs text-gray-500">Searching OpenRouter...</span>
+                            <span className="ml-2 text-xs text-gray-500">{t('chat.model.searching')}</span>
                         </div>
                     ) : selectableItems.length === 0 ? (
                         <p className={`px-3 py-5 text-xs text-center ${isDark ? 'text-gray-500' : 'text-gray-400'
                             }`}>
-                            No models match your search
+                            {t('chat.model.noMatch')}
                         </p>
                     ) : (
                         <>
@@ -1384,7 +1388,7 @@ const ChatInput = ({
                                 <div className="mb-2">
                                     <div className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-500 bg-gray-900/50' : 'text-gray-400 bg-gray-50'
                                         }`}>
-                                        Recent Models
+                                        {t('chat.model.recent')}
                                     </div>
                                     {renderedModels.recent.map((opt, idx) => (
                                         <ModelOption
@@ -1419,8 +1423,8 @@ const ChatInput = ({
                                                     ? 'hover:bg-white/10 text-gray-400 hover:text-gray-200'
                                                     : 'hover:bg-gray-200 text-gray-500 hover:text-gray-700'
                                                     }`}
-                                                title="Refresh local models"
-                                                aria-label="Refresh local models"
+                                                title={t('chat.model.refreshLocal')}
+                                                aria-label={t('chat.model.refreshLocal')}
                                             >
                                                 <HiArrowPath className="w-3.5 h-3.5" />
                                             </button>
@@ -1432,8 +1436,8 @@ const ChatInput = ({
                                                 ? 'hover:bg-white/10 text-gray-400 hover:text-gray-200'
                                                 : 'hover:bg-gray-200 text-gray-500 hover:text-gray-700'
                                                 }`}
-                                            title="Ollama connection settings"
-                                            aria-label="Ollama connection settings"
+                                            title={t('chat.model.ollamaSettings')}
+                                            aria-label={t('chat.model.ollamaSettings')}
                                         >
                                             <HiOutlineCog6Tooth className="w-3.5 h-3.5" />
                                         </button>
@@ -1443,15 +1447,19 @@ const ChatInput = ({
                                 {ollamaStatus === 'connecting' && (
                                     <div className="flex items-center gap-2 px-3 py-3 text-xs text-gray-500">
                                         <HiArrowPath className="w-4 h-4 animate-spin" />
-                                        Connecting to Ollama...
+                                        {t('chat.model.connectingOllama')}
                                     </div>
                                 )}
 
                                 {ollamaStatus === 'connected' && sortedOllamaModels.length === 0 && !modelSearchQuery && (
                                     <p className={`px-3 py-2.5 text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'
                                         }`}>
-                                        Connected, but no models installed. Pull one with{' '}
-                                        <code className="font-mono">ollama pull llama3.2</code>.
+                                        <Trans
+                                            t={t}
+                                            i18nKey="chat.model.ollamaEmpty"
+                                            values={{ command: 'ollama pull llama3.2' }}
+                                            components={[<code className="font-mono" key="cmd" />]}
+                                        />
                                     </p>
                                 )}
 
@@ -1473,13 +1481,13 @@ const ChatInput = ({
                                 {ollamaStatus === 'error' && (
                                     <div className={`mx-2 my-1.5 px-2.5 py-2 rounded-lg text-xs flex items-center justify-between gap-2 ${isDark ? 'bg-red-500/10 text-red-300' : 'bg-red-50 text-red-600'
                                         }`}>
-                                        <span>Connection failed</span>
+                                        <span>{t('chat.model.connectionFailed')}</span>
                                         <button
                                             type="button"
                                             onClick={onOpenOllamaSettings}
                                             className="font-semibold underline underline-offset-2 hover:opacity-80"
                                         >
-                                            Retry
+                                            {t('retry')}
                                         </button>
                                     </div>
                                 )}
@@ -1494,7 +1502,7 @@ const ChatInput = ({
                                             }`}
                                     >
                                         <HiOutlineCpuChip className="w-4 h-4 flex-shrink-0" />
-                                        <span className="text-xs font-medium">Connect to Ollama</span>
+                                        <span className="text-xs font-medium">{t('chat.model.connectOllama')}</span>
                                     </button>
                                 )}
                             </div>
@@ -1513,8 +1521,8 @@ const ChatInput = ({
                                             ? 'hover:bg-white/10 text-gray-400 hover:text-gray-200'
                                             : 'hover:bg-gray-200 text-gray-500 hover:text-gray-700'
                                             }`}
-                                        title="Manage Chromium built-in models"
-                                        aria-label="Manage Chromium built-in models"
+                                        title={t('chat.model.chromeSettings')}
+                                        aria-label={t('chat.model.chromeSettings')}
                                     >
                                         <HiOutlineCog6Tooth className="w-3.5 h-3.5" />
                                     </button>
@@ -1540,7 +1548,7 @@ const ChatInput = ({
                                 <div className="mb-2">
                                     <div className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-500 bg-gray-900/50' : 'text-gray-400 bg-gray-50'
                                         }`}>
-                                        Text Models
+                                        {t('chat.model.textModels')}
                                     </div>
                                     {renderedModels.text.map((opt, idx) => (
                                         <ModelOption
@@ -1562,7 +1570,7 @@ const ChatInput = ({
                                 <div>
                                     <div className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-500 bg-gray-900/50' : 'text-gray-400 bg-gray-50'
                                         }`}>
-                                        Audio Models
+                                        {t('chat.model.audioModels')}
                                     </div>
                                     {renderedModels.audio.map((opt, idx) => (
                                         <ModelOption
@@ -1585,7 +1593,7 @@ const ChatInput = ({
                                 <div className="flex items-center justify-center py-3">
                                     <HiArrowPath className="w-4 h-4 animate-spin text-gray-500" />
                                     <span className="ml-2 text-[10px] text-gray-500">
-                                        Loading more models...
+                                        {t('chat.model.loadingMore')}
                                     </span>
                                 </div>
                             )}
@@ -1621,10 +1629,10 @@ const ChatInput = ({
     // featureKey) rather than on this array's identity, so rebuilding it is
     // cheap and does not trigger re-measurement on every keystroke.
     const toolbarItems = [
-        ...(features.webSearch ? [{ key: 'websearch', label: 'Web Search', render: renderWebSearchButton }] : []),
-        ...(features.modelSelection ? [{ key: 'model', label: 'Model', render: renderModelControl }] : []),
-        { key: 'reasoning', label: 'Reasoning Effort', render: renderReasoningControl },
-        { key: 'context', label: 'Context Limit', render: renderContextControl },
+        ...(features.webSearch ? [{ key: 'websearch', label: t('toolbar.webSearch'), render: renderWebSearchButton }] : []),
+        ...(features.modelSelection ? [{ key: 'model', label: t('toolbar.model'), render: renderModelControl }] : []),
+        { key: 'reasoning', label: t('toolbar.reasoning'), render: renderReasoningControl },
+        { key: 'context', label: t('toolbar.context'), render: renderContextControl },
     ];
 
     const visibleItems = toolbarItems.filter((item) => !overflowKeys.includes(item.key));
@@ -1804,8 +1812,8 @@ const ChatInput = ({
                     onClick={saveInputSelection}
                     onBlur={saveInputSelection}
                     onPaste={handlePaste}
-                    data-placeholder={translations.inputPlaceholder || 'Type your message...'}
-                    dir={siteLanguage === 'ar' ? 'rtl' : 'ltr'}
+                    data-placeholder={translations?.inputPlaceholder || t('chat.placeholder')}
+                    dir="auto"
                     className="aida-input-textarea flex-1 bg-transparent px-0 py-1 resize-none focus:outline-none custom-scrollbar overflow-y-auto whitespace-pre-wrap leading-tight min-h-[32px] max-h-[200px]"
                     style={{ overflowY: 'auto', overflowX: 'hidden', color: 'inherit' }}
                 />
@@ -1842,8 +1850,8 @@ const ChatInput = ({
                                     ? 'bg-gray-800 border-gray-700 text-gray-300 hover:bg-gray-700'
                                     : 'bg-white border-gray-200 text-gray-700 hover:bg-gray-100'
                                     }`}
-                                aria-label="More controls"
-                                title="More controls"
+                                aria-label={t('toolbar.moreControls')}
+                                title={t('toolbar.moreControls')}
                                 aria-expanded={isOverflowOpen}
                             >
                                 <HiChevronUp className={`h-4 w-4 transition-transform ${isOverflowOpen ? 'rotate-180' : ''
@@ -1853,14 +1861,14 @@ const ChatInput = ({
                             <ToolbarModal
                                 isOpen={isOverflowOpen}
                                 onClose={closeOverflowMenu}
-                                ariaLabel="More controls"
+                                ariaLabel={t('toolbar.moreControls')}
                                 triggerRef={overflowButtonRef}
                                 isDark={isDark}
                                 clipContent={false}
                                 header={
                                     <div className={`px-3 py-2 text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-gray-500' : 'text-gray-400'
                                         }`}>
-                                        More controls
+                                        {t('toolbar.moreControls')}
                                     </div>
                                 }
                                 bodyClassName="p-2 space-y-1"

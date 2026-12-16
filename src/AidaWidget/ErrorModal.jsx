@@ -1,8 +1,11 @@
 /* src/AidaWidget/ErrorModal.jsx */
 import React from 'react';
 import { HiExclamationTriangle, HiXMark } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const ErrorModal = ({ isOpen, onClose, error, userEmail, theme = 'dark' }) => {
+    const { t } = useAppTranslation('AIDA');
+
     if (!isOpen || !error) return null;
 
     const isDark = theme === 'dark';
@@ -29,7 +32,7 @@ const ErrorModal = ({ isOpen, onClose, error, userEmail, theme = 'dark' }) => {
                     <div className={`p-2 rounded-full ${isDark ? 'bg-red-900/30 text-red-400' : 'bg-red-100 text-red-600'}`}>
                         <HiExclamationTriangle className="w-6 h-6" />
                     </div>
-                    <h3 className="text-lg font-semibold">Error</h3>
+                    <h3 className="text-lg font-semibold">{t('errors.title')}</h3>
                     <button 
                         onClick={onClose}
                         className={`ml-auto p-1 rounded-lg transition-colors ${
@@ -43,11 +46,11 @@ const ErrorModal = ({ isOpen, onClose, error, userEmail, theme = 'dark' }) => {
                 {/* Body */}
                 <div className="p-5">
                     <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        {error.message || "An unexpected error occurred."}
+                        {error.message || t('errors.fallback')}
                     </p>
                     {error.status && (
                         <p className="mt-2 text-xs font-mono opacity-50">
-                            Status Code: {error.status}
+                            {t('errors.statusCode', { status: error.status })}
                         </p>
                     )}
                 </div>
@@ -64,13 +67,13 @@ const ErrorModal = ({ isOpen, onClose, error, userEmail, theme = 'dark' }) => {
                                 : 'border-gray-300 hover:bg-gray-50 text-gray-700'
                         }`}
                     >
-                        Raise Feedback
+                        {t('errors.raiseFeedback')}
                     </a>
                     <button
                         onClick={onClose}
                         className="px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-500 transition-colors shadow-sm"
                     >
-                        OK
+                        {t('ok')}
                     </button>
                 </div>
             </div>

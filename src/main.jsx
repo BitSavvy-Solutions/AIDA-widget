@@ -2,6 +2,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import './main.css';
+import './AidaWidget/i18n'; // initializes i18next before the widget renders
 import AidaWidget from './AidaWidget/AidaWidget';
 
 const roots = {};

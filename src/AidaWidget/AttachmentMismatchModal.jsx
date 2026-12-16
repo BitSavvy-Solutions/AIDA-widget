@@ -1,18 +1,26 @@
 /* src/AidaWidget/AttachmentMismatchModal.jsx */
 import React, { useMemo, useEffect } from 'react';
+import { Trans } from 'react-i18next';
 import {
     HiExclamationTriangle, HiXMark, HiPhoto, HiDocument,
     HiOutlineMicrophone, HiOutlineRectangleStack, HiOutlineDocument,
 } from 'react-icons/hi2';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
-const TYPE_META = {
-    image: { Icon: HiPhoto, singular: 'image', plural: 'images' },
-    pdf: { Icon: HiDocument, singular: 'PDF', plural: 'PDFs' },
-    audio: { Icon: HiOutlineMicrophone, singular: 'audio file', plural: 'audio files' },
-    video: { Icon: HiOutlineRectangleStack, singular: 'video', plural: 'videos' },
+const TYPE_ICONS = {
+    image: HiPhoto,
+    pdf: HiDocument,
+    audio: HiOutlineMicrophone,
+    video: HiOutlineRectangleStack,
 };
 
-const metaFor = (type) => TYPE_META[type] || { Icon: HiOutlineDocument, singular: type, plural: type };
+// Singular/plural labels come from aida.json (attachmentTypes.<type>.one/.other)
+// so they translate; unknown types fall back to the raw type string.
+const metaFor = (type, t) => ({
+    Icon: TYPE_ICONS[type] || HiOutlineDocument,
+    one: t(`attachmentTypes.${type}.one`, { defaultValue: type }),
+    other: t(`attachmentTypes.${type}.other`, { defaultValue: type }),
+});
 
 const joinPhrase = (parts) => (
     parts.length <= 1
@@ -30,6 +38,8 @@ const AttachmentMismatchModal = ({
     onChangeModel,
     theme = 'dark',
 }) => {
+    const { t } = useAppTranslation('AIDA');
+
     const groups = useMemo(() => {
         const map = new Map();
         for (const item of unsupportedAttachments) {
@@ -58,13 +68,13 @@ const AttachmentMismatchModal = ({
     const hasHistoryItems = unsupportedAttachments.some((i) => i.source === 'history');
 
     const phrase = joinPhrase(groups.map((g) => {
-        const meta = metaFor(g.type);
+        const meta = metaFor(g.type, t);
         const count = g.current + g.history;
-        return `${count} ${count === 1 ? meta.singular : meta.plural}`;
+        return `${count} ${count === 1 ? meta.one : meta.other}`;
     }));
 
     return (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label="Unsupported attachments">
+        <div className="fixed inset-0 z-[70] flex items-center justify-center px-4" role="dialog" aria-modal="true" aria-label={t('mismatch.title')}>
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
 
             <div className={`relative z-10 w-full max-w-sm rounded-2xl shadow-2xl overflow-hidden border ${
@@ -76,13 +86,13 @@ const AttachmentMismatchModal = ({
                         <div className={`p-1.5 rounded-lg ${isDark ? 'bg-amber-500/15 text-amber-400' : 'bg-amber-50 text-amber-600'}`}>
                             <HiExclamationTriangle className="w-4 h-4" />
                         </div>
-                        <h3 className="text-sm font-semibold">Unsupported attachments</h3>
+                        <h3 className="text-sm font-semibold">{t('mismatch.title')}</h3>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         className={`p-1 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
-                        aria-label="Close"
+                        aria-label={t('close')}
                     >
                         <HiXMark className="w-4 h-4" />
                     </button>
@@ -91,23 +101,28 @@ const AttachmentMismatchModal = ({
                 {/* Body */}
                 <div className="px-5 py-4 space-y-3">
                     <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        <span className="font-semibold">{modelLabel}</span> can't process {phrase} in this conversation.
+                        <Trans
+                            t={t}
+                            i18nKey="mismatch.cannotProcess"
+                            values={{ model: modelLabel, phrase }}
+                            components={[<span className="font-semibold" key="model" />]}
+                        />
                     </p>
 
                     <div className={`rounded-lg border divide-y ${
                         isDark ? 'border-gray-700 divide-gray-800 bg-gray-950/50' : 'border-gray-200 divide-gray-100 bg-gray-50'
                     }`}>
                         {groups.map((group) => {
-                            const { Icon, singular, plural } = metaFor(group.type);
+                            const { Icon, one, other } = metaFor(group.type, t);
                             const total = group.current + group.history;
                             const sources = [];
-                            if (group.current > 0) sources.push(`${group.current} in this message`);
-                            if (group.history > 0) sources.push(`${group.history} from earlier messages`);
+                            if (group.current > 0) sources.push(t('mismatch.inThisMessage', { n: group.current }));
+                            if (group.history > 0) sources.push(t('mismatch.fromEarlier', { n: group.history }));
                             return (
                                 <div key={group.type} className="flex items-center gap-2.5 px-3 py-2">
                                     <Icon className={`w-4 h-4 shrink-0 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
                                     <span className={`text-xs font-medium ${isDark ? 'text-gray-200' : 'text-gray-700'}`}>
-                                        {total} {total === 1 ? singular : plural}
+                                        {total} {total === 1 ? one : other}
                                     </span>
                                     <span className={`ml-auto text-[10px] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
                                         {sources.join(' · ')}
@@ -119,12 +134,12 @@ const AttachmentMismatchModal = ({
 
                     {hasHistoryItems && (
                         <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                            Attachments from earlier messages are only hidden from this one request. Your chat history stays unchanged.
+                            {t('mismatch.historyNote')}
                         </p>
                     )}
 
                     <p className={`text-xs ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                        Send without them, or switch to a model that supports them?
+                        {t('mismatch.question')}
                     </p>
                 </div>
 
@@ -137,9 +152,9 @@ const AttachmentMismatchModal = ({
                         className={`px-3.5 py-2 text-xs font-semibold rounded-lg border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
                             isDark ? 'border-gray-700 hover:bg-gray-800 text-gray-200' : 'border-gray-200 hover:bg-gray-50 text-gray-700'
                         }`}
-                        title={canSendWithout ? 'Send without these attachments' : 'Nothing would be left to send'}
+                        title={canSendWithout ? t('mismatch.sendWithoutTitle') : t('mismatch.sendWithoutBlockedTitle')}
                     >
-                        Send without
+                        {t('mismatch.sendWithout')}
                     </button>
                     {onChangeModel && (
                         <button
@@ -147,7 +162,7 @@ const AttachmentMismatchModal = ({
                             onClick={onChangeModel}
                             className="px-3.5 py-2 text-xs font-semibold rounded-lg bg-brand-coral hover:bg-brand-coral/90 text-white transition-colors shadow-sm"
                         >
-                            Change model
+                            {t('mismatch.changeModel')}
                         </button>
                     )}
                 </div>

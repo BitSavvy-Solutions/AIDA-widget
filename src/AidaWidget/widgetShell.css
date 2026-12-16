@@ -18,6 +18,12 @@
   pointer-events: none;
 }
 
+/* Keep the docked widget on the right even when the widget content is RTL.
+   In RTL, flex-end resolves to the left edge, so we flip to flex-start. */
+[dir='rtl'] .aida-widget-viewport {
+  justify-content: flex-start;
+}
+
 .aida-widget-viewport > * {
   pointer-events: auto;
   max-height: 100vh;

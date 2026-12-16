@@ -7,6 +7,7 @@ import {
     isVideoFile,
     isAudioFile,
 } from '../utils/fileUtils';
+import { tApp } from '../i18n/tApp';
 
 const eventContainsFiles = (event) => {
     const dt = event?.dataTransfer;
@@ -205,7 +206,7 @@ export const useDragAndDrop = ({
             }
         } catch (error) {
             console.error("Error processing dropped files:", error);
-            alert("An error occurred while trying to attach the dropped files. Please try again.");
+            alert(tApp('AIDA', 'attachments.dropError'));
         }
     }, [isEnabled, addImageAttachments, addPdfAttachments, addTextAttachment, addFolderAttachments, onVideoFiles, onAudioFiles]);
 

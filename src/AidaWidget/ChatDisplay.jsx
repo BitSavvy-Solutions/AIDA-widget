@@ -10,6 +10,7 @@ import {
 import ReasoningDisplay from './ReasoningDisplay';
 import ShikiHighlighter, { isInlineCode } from 'react-shiki';
 import LinkPopover from './LinkPopover';
+import { useAppTranslation } from './i18n/hooks/useAppTranslation';
 
 const MemoizedMarkdown = memo(({ content, components }) => (
     <ReactMarkdown
@@ -75,6 +76,7 @@ const SUPPORTED_LANGUAGES = new Set([
 ]);
 
 const CodeBlock = ({ className, children, node, ...props }) => {
+    const { t } = useAppTranslation('AIDA');
     const isInline = node ? isInlineCode(node) : !String(children).includes('\n');
 
     if (isInline) {
@@ -142,18 +144,18 @@ const CodeBlock = ({ className, children, node, ...props }) => {
                 <button
                     type="button"
                     onClick={onCopy}
-                    aria-label="Copy code"
+                    aria-label={t('chat.display.copyCode')}
                     className="inline-flex items-center gap-1.5 text-xs text-gray-400 hover:text-white transition-colors"
                 >
                     {copied ? (
                         <>
                             <HiCheck className="w-3.5 h-3.5 text-green-400" />
-                            <span className="text-green-400">Copied</span>
+                            <span className="text-green-400">{t('common.copied')}</span>
                         </>
                     ) : (
                         <>
                             <HiClipboard className="w-3.5 h-3.5" />
-                            <span>Copy</span>
+                            <span>{t('common.copy')}</span>
                         </>
                     )}
                 </button>
@@ -181,12 +183,12 @@ const CodeBlock = ({ className, children, node, ...props }) => {
                     {isCollapsed ? (
                         <>
                             <HiChevronDown className="w-4 h-4" />
-                            <span>Show {lineCount - COLLAPSE_THRESHOLD} more lines</span>
+                            <span>{t('chat.display.showMoreLines', { count: lineCount - COLLAPSE_THRESHOLD })}</span>
                         </>
                     ) : (
                         <>
                             <HiChevronUp className="w-4 h-4" />
-                            <span>Collapse code</span>
+                            <span>{t('chat.display.collapseCode')}</span>
                         </>
                     )}
                 </button>
@@ -228,6 +230,7 @@ const resolveTimestamp = (raw) => {
 };
 
 const MessageInfoPopover = ({ meta, theme, createdAt }) => {
+    const { t } = useAppTranslation('AIDA');
     const [isOpen, setIsOpen] = useState(false);
     const containerRef = useRef(null);
     const isDark = theme === 'dark';
@@ -271,8 +274,8 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
                     ? 'text-blue-400 hover:text-blue-300'
                     : 'opacity-50 hover:opacity-100'
                     }`}
-                title={isWebSearch ? 'Response info (web search used)' : 'Response info'}
-                aria-label="View response metadata"
+                title={isWebSearch ? t('chat.display.responseInfoWebTitle') : t('chat.display.responseInfoTitle')}
+                aria-label={t('chat.display.viewResponseMeta')}
                 aria-expanded={isOpen}
             >
                 <HiInformationCircle className="w-4 h-4" />
@@ -285,10 +288,10 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
                         : 'bg-white border-gray-200 text-gray-700'
                         }`}
                     role="tooltip"
-                    aria-label="Response metadata"
+                    aria-label={t('chat.display.responseInfo')}
                 >
                     <p className={`text-[10px] uppercase tracking-wider font-semibold mb-2.5 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                        Response Info
+                        {t('chat.display.responseInfo')}
                     </p>
 
                     {sentAt && (
@@ -305,7 +308,7 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
 
                     {modelDisplay && (
                         <div className="flex items-center justify-between gap-3 mb-1.5">
-                            <span className="opacity-60 shrink-0">Model</span>
+                            <span className="opacity-60 shrink-0">{t('chat.display.model')}</span>
                             <span
                                 className="font-mono font-medium truncate text-right max-w-[130px]"
                                 title={rawModel.replace(':online', '')}
@@ -316,12 +319,12 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
                     )}
 
                     <div className="flex items-center justify-between gap-3">
-                        <span className="opacity-60">Web Search</span>
+                        <span className="opacity-60">{t('chat.display.webSearch')}</span>
                         <span className={`font-medium ${isWebSearch
                             ? 'text-blue-400'
                             : (isDark ? 'text-gray-500' : 'text-gray-400')
                             }`}>
-                            {isWebSearch ? '● On' : '○ Off'}
+                            {isWebSearch ? t('chat.display.webSearchOn') : t('chat.display.webSearchOff')}
                         </span>
                     </div>
 
@@ -331,40 +334,40 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
 
                             {tu.input_tokens !== undefined && (
                                 <div className="flex items-center justify-between gap-3 mb-1.5">
-                                    <span className="opacity-60">Input</span>
+                                    <span className="opacity-60">{t('chat.display.inputTokens')}</span>
                                     <span className="font-mono">
                                         {tu.input_tokens.toLocaleString()}
-                                        <span className="opacity-40"> tok</span>
+                                        <span className="opacity-40"> {t('chat.display.tok')}</span>
                                     </span>
                                 </div>
                             )}
 
                             {tu.output_tokens !== undefined && (
                                 <div className="flex items-center justify-between gap-3 mb-1">
-                                    <span className="opacity-60">Output</span>
+                                    <span className="opacity-60">{t('chat.display.outputTokens')}</span>
                                     <span className="font-mono">
                                         {tu.output_tokens.toLocaleString()}
-                                        <span className="opacity-40"> tok</span>
+                                        <span className="opacity-40"> {t('chat.display.tok')}</span>
                                     </span>
                                 </div>
                             )}
 
                             {reasoningTokens > 0 && (
                                 <div className="flex items-center justify-between gap-3 mb-1.5 pl-3">
-                                    <span className="opacity-50 text-[10px]">↳ Reasoning</span>
+                                    <span className="opacity-50 text-[10px]">{t('chat.display.reasoningTokens')}</span>
                                     <span className="font-mono text-purple-400">
                                         {reasoningTokens.toLocaleString()}
-                                        <span className="opacity-40"> tok</span>
+                                        <span className="opacity-40"> {t('chat.display.tok')}</span>
                                     </span>
                                 </div>
                             )}
 
                             {tu.total_tokens !== undefined && (
                                 <div className={`flex items-center justify-between gap-3 font-semibold pt-1.5 border-t ${isDark ? 'border-gray-700' : 'border-gray-100'}`}>
-                                    <span className="opacity-80">Total</span>
+                                    <span className="opacity-80">{t('chat.display.totalTokens')}</span>
                                     <span className="font-mono">
                                         {tu.total_tokens.toLocaleString()}
-                                        <span className="opacity-40 font-normal"> tok</span>
+                                        <span className="opacity-40 font-normal"> {t('chat.display.tok')}</span>
                                     </span>
                                 </div>
                             )}
@@ -375,7 +378,7 @@ const MessageInfoPopover = ({ meta, theme, createdAt }) => {
                         <>
                             <div className={`my-2.5 border-t ${isDark ? 'border-gray-700' : 'border-gray-100'}`} />
                             <div className="flex items-center justify-between gap-3">
-                                <span className="opacity-60">Cost</span>
+                                <span className="opacity-60">{t('chat.display.cost')}</span>
                                 <span className="font-mono text-green-400">{costDisplay}</span>
                             </div>
                         </>
@@ -415,6 +418,7 @@ const ChatDisplay = ({
     onMessageScrolled,
 
 }) => {
+    const { t } = useAppTranslation('AIDA');
     const [copiedId, setCopiedId] = useState(null);
     const containerRef = useRef(null);
     const messageBodyRefs = useRef(new Map());
@@ -1000,7 +1004,7 @@ const ChatDisplay = ({
                                         }`}>
                                         <div className="flex items-center gap-2 font-medium mb-1">
                                             <HiExclamationTriangle className="w-4 h-4 shrink-0" />
-                                            <span>Error</span>
+                                            <span>{t('errors.title')}</span>
                                         </div>
                                         <p className="whitespace-pre-wrap break-words leading-relaxed">{message.error}</p>
                                     </div>
@@ -1022,7 +1026,7 @@ const ChatDisplay = ({
                                                     type="button"
                                                     onClick={() => onImagePreview && onImagePreview({ ...img, messageId: message.id })}
                                                     className="block"
-                                                    aria-label="Open image"
+                                                    aria-label={t('chat.display.openImage')}
                                                 >
                                                     <img
                                                         src={img.src}
@@ -1063,13 +1067,13 @@ const ChatDisplay = ({
                                                     className={`px-3 py-1 text-xs rounded-md border transition-colors ${isDark ? 'border-gray-600 hover:bg-gray-700 text-gray-300' : 'border-gray-300 hover:bg-gray-100 text-gray-600'
                                                         }`}
                                                 >
-                                                    Cancel
+                                                    {t('common.cancel')}
                                                 </button>
                                                 <button
                                                     onClick={onSaveEdit}
                                                     className="px-3 py-1 text-xs rounded-md bg-blue-600 hover:bg-blue-500 text-white transition-colors"
                                                 >
-                                                    Save
+                                                    {t('common.save')}
                                                 </button>
                                             </div>
                                         </div>
@@ -1089,7 +1093,7 @@ const ChatDisplay = ({
                                             )
                                         ) : (
                                             showThinkingDots ? (
-                                                <div className="thinking-dots" role="status" aria-live="polite" aria-label="Assistant is thinking">
+                                                <div className="thinking-dots" role="status" aria-live="polite" aria-label={t('chat.display.thinkingAria')}>
                                                     <span className="dot" />
                                                     <span className="dot" />
                                                     <span className="dot" />
@@ -1108,10 +1112,10 @@ const ChatDisplay = ({
                                                 ? 'bg-gray-800/80 border-gray-700/70 text-gray-300 hover:bg-gray-700/80 hover:border-gray-600'
                                                 : 'bg-gray-100 border-gray-200 text-gray-700 hover:bg-gray-200 hover:border-gray-300'
                                                 }`}
-                                            title="View attachments"
+                                            title={t('chat.display.viewAttachments')}
                                         >
                                             <HiPaperClip className="w-4 h-4" />
-                                            <span>{message.attachments.length} attachment{message.attachments.length > 1 ? 's' : ''}</span>
+                                            <span>{t('chat.display.attachmentCount', { count: message.attachments.length })}</span>
                                         </button>
                                     </div>
                                 )}
@@ -1125,8 +1129,8 @@ const ChatDisplay = ({
                                             type="button"
                                             onClick={() => handleCopy(messageText, message.id)}
                                             className="opacity-50 hover:opacity-100 transition-opacity p-1"
-                                            aria-label="Copy message"
-                                            title="Copy message"
+                                            aria-label={t('chat.display.copyMessage')}
+                                            title={t('chat.display.copyMessage')}
                                         >
                                             <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
                                                 <path d="M16 1H4c-1.1 0-2 .9-2 2v12h2V3h12V1zm3 4H8c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h11c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm0 16H8V7h11v14z" />
@@ -1139,14 +1143,14 @@ const ChatDisplay = ({
                                                 onClick={() => handleToggleSpeech(message)}
                                                 className="opacity-50 hover:opacity-100 transition-opacity p-1"
                                                 aria-label={
-                                                    speakingMessageId === message.id && speechStatus === 'speaking' ? 'Pause speech'
-                                                        : speakingMessageId === message.id && speechStatus === 'paused' ? 'Resume speech'
-                                                            : 'Read message aloud'
+                                                    speakingMessageId === message.id && speechStatus === 'speaking' ? t('chat.display.pauseSpeech')
+                                                        : speakingMessageId === message.id && speechStatus === 'paused' ? t('chat.display.resumeSpeech')
+                                                            : t('chat.display.readAloud')
                                                 }
                                                 title={
-                                                    speakingMessageId === message.id && speechStatus === 'speaking' ? 'Pause speech'
-                                                        : speakingMessageId === message.id && speechStatus === 'paused' ? 'Resume speech'
-                                                            : 'Read message aloud'
+                                                    speakingMessageId === message.id && speechStatus === 'speaking' ? t('chat.display.pauseSpeech')
+                                                        : speakingMessageId === message.id && speechStatus === 'paused' ? t('chat.display.resumeSpeech')
+                                                            : t('chat.display.readAloud')
                                                 }
                                             >
                                                 {speakingMessageId === message.id && speechStatus !== 'idle' ? (
@@ -1163,8 +1167,8 @@ const ChatDisplay = ({
                                                 onClick={() => onRegenerateResponse(message.id)}
                                                 disabled={isLoading}
                                                 className="opacity-50 hover:opacity-100 transition-opacity p-1 disabled:opacity-20 disabled:cursor-not-allowed"
-                                                aria-label="Regenerate response"
-                                                title="Regenerate response"
+                                                aria-label={t('chat.display.regenerate')}
+                                                title={t('chat.display.regenerate')}
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
                                                     <path d="M12 6V3L8 7l4 4V8c2.76 0 5 2.24 5 5 0 1.01-.3 1.95-.82 2.73l1.46 1.46C18.54 15.77 19 14.44 19 13c0-3.87-3.13-7-7-7zm-6.64.64L3.9 8.1C3.27 9.36 3 10.66 3 12c0 3.87 3.13 7 7 7v3l4-4-4-4v3c-2.76 0-5-2.24-5-5 0-1.01.3-1.95.82-2.73L5.36 6.64z" />
@@ -1178,8 +1182,8 @@ const ChatDisplay = ({
                                                 onClick={() => onRetryBotMessage(message.id)}
                                                 disabled={isLoading}
                                                 className="opacity-50 hover:opacity-100 transition-opacity p-1 disabled:opacity-20 disabled:cursor-not-allowed"
-                                                aria-label="Retry response"
-                                                title="Retry response"
+                                                aria-label={t('chat.display.retry')}
+                                                title={t('chat.display.retry')}
                                             >
                                                 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className="w-4 h-4">
                                                     <path d="M12 6V3L8 7l4 4V8c2.76 0 5 2.24 5 5 0 1.01-.3 1.95-.82 2.73l1.46 1.46C18.54 15.77 19 14.44 19 13c0-3.87-3.13-7-7-7zm-6.64.64L3.9 8.1C3.27 9.36 3 10.66 3 12c0 3.87 3.13 7 7 7v3l4-4-4-4v3c-2.76 0-5-2.24-5-5 0-1.01.3-1.95.82-2.73L5.36 6.64z" />
@@ -1192,8 +1196,8 @@ const ChatDisplay = ({
                                                 type="button"
                                                 onClick={() => onStartEdit(message)}
                                                 className="opacity-50 hover:opacity-100 transition-opacity p-1"
-                                                aria-label="Edit message"
-                                                title="Edit message"
+                                                aria-label={t('chat.display.edit')}
+                                                title={t('chat.display.edit')}
                                             >
                                                 <HiPencilSquare className="w-4 h-4" />
                                             </button>
@@ -1215,8 +1219,8 @@ const ChatDisplay = ({
                                                     ? 'text-red-500 bg-red-500/15 ring-1 ring-red-500/40 scale-110 opacity-100'
                                                     : 'opacity-50 hover:opacity-100 hover:text-red-500'
                                                     }`}
-                                                aria-label={isPendingDelete ? 'Click again to confirm delete' : 'Delete message'}
-                                                title={isPendingDelete ? 'Click again to confirm delete' : 'Delete message'}
+                                                aria-label={isPendingDelete ? t('chat.display.deleteConfirm') : t('chat.display.delete')}
+                                                title={isPendingDelete ? t('chat.display.deleteConfirm') : t('chat.display.delete')}
                                             >
                                                 <HiTrash className="w-4 h-4" />
                                             </button>
@@ -1231,7 +1235,7 @@ const ChatDisplay = ({
                                         )}
 
                                         {copiedId === message.id && (
-                                            <span className="text-xs text-green-600">Copied</span>
+                                            <span className="text-xs text-green-600">{t('common.copied')}</span>
                                         )}
                                     </div>
                                 )}
@@ -1246,8 +1250,8 @@ const ChatDisplay = ({
                 <button
                     type="button"
                     onClick={scrollToPreviousMessage}
-                    aria-label={`Scroll up to previous user message, ${messagesAboveCount} above`}
-                    title={`${messagesAboveCount} user message${messagesAboveCount === 1 ? '' : 's'} above - click to scroll up`}
+                    aria-label={t('chat.display.scrollUpAria', { count: messagesAboveCount })}
+                    title={t('chat.display.scrollUpTitle', { count: messagesAboveCount })}
                     className={`absolute right-4 bottom-[4.5rem] z-10 rounded-full px-2 py-3 shadow-lg border transition-all hover:scale-105 ${isDark
                         ? 'bg-gray-800 border-gray-700 text-gray-300 hover:text-white'
                         : 'bg-white border-gray-200 text-gray-500 hover:text-gray-800'
@@ -1266,8 +1270,8 @@ const ChatDisplay = ({
                 <button
                     type="button"
                     onClick={scrollToBottom}
-                    aria-label="Scroll to latest message"
-                    title={hasNewContent ? 'New message. Click to scroll.' : 'Scroll to latest message'}
+                    aria-label={t('chat.display.scrollToLatest')}
+                    title={hasNewContent ? t('chat.display.newMessageTitle') : t('chat.display.scrollToLatest')}
                     className={`absolute bottom-4 right-4 z-10 rounded-full p-2 shadow-lg border transition-all hover:scale-105 ${hasNewContent
                         ? (isDark
                             ? 'bg-gray-800 border-green-400 text-green-400 hover:bg-gray-700 hover:text-green-300'
@@ -1310,17 +1314,17 @@ const ChatDisplay = ({
                 }}
                 anchorRef={selectionAnchorRef}
                 theme={theme}
-                title="Selected text"
+                title={t('chat.display.selectedText')}
                 actions={[
                     {
                         id: 'quote',
-                        label: 'Quote text',
+                        label: t('chat.display.quoteText'),
                         icon: HiChatBubbleLeftRight,
                         onClick: () => insertQuote(selectedTextRef.current),
                     },
                     {
                         id: 'copy',
-                        label: 'Copy',
+                        label: t('common.copy'),
                         icon: HiClipboard,
                         onClick: () => handleCopySelection(selectedTextRef.current),
                     },

@@ -1,11 +1,13 @@
 /* src/AidaWidget/localModels/OllamaPanel.jsx */
 import React, { useState, useEffect } from 'react';
+import { Trans } from 'react-i18next';
 import {
     HiXMark, HiArrowPath, HiExclamationTriangle,
     HiCheckCircle, HiOutlineArrowDownTray,
 } from 'react-icons/hi2';
 import { formatSize } from '../hooks/useOllama';
 import OllamaCorsHelp from './OllamaCorsHelp';
+import { useAppTranslation } from '../i18n/hooks/useAppTranslation';
 
 export const OLLAMA_STATUS_DOT = {
     disconnected: 'bg-gray-500',
@@ -14,14 +16,16 @@ export const OLLAMA_STATUS_DOT = {
     error: 'bg-red-400',
 };
 
+// Labels resolve through aida.json (ollama.status.*) at render time.
 const STATUS_META = {
-    disconnected: { dot: OLLAMA_STATUS_DOT.disconnected, label: 'Not connected', labelClass: 'text-gray-400' },
-    connecting: { dot: OLLAMA_STATUS_DOT.connecting, label: 'Connecting', labelClass: 'text-amber-400' },
-    connected: { dot: OLLAMA_STATUS_DOT.connected, label: 'Connected', labelClass: 'text-emerald-400' },
-    error: { dot: OLLAMA_STATUS_DOT.error, label: 'Connection failed', labelClass: 'text-red-400' },
+    disconnected: { dot: OLLAMA_STATUS_DOT.disconnected, labelKey: 'ollama.status.disconnected', labelClass: 'text-gray-400' },
+    connecting: { dot: OLLAMA_STATUS_DOT.connecting, labelKey: 'ollama.status.connecting', labelClass: 'text-amber-400' },
+    connected: { dot: OLLAMA_STATUS_DOT.connected, labelKey: 'ollama.status.connected', labelClass: 'text-emerald-400' },
+    error: { dot: OLLAMA_STATUS_DOT.error, labelKey: 'ollama.status.error', labelClass: 'text-red-400' },
 };
 
 const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
+    const { t } = useAppTranslation('AIDA');
     const {
         baseUrl, setBaseUrl, status, models, error, lastFetchedAt,
         fetchModels, disconnect, pullState, pullModel, cancelPull, clearPullState,
@@ -99,11 +103,11 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                 <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
                         <span className={`w-2 h-2 rounded-full flex-shrink-0 ${meta.dot}`} />
-                        <span className={`text-xs font-medium ${meta.labelClass}`}>{meta.label}</span>
+                        <span className={`text-xs font-medium ${meta.labelClass}`}>{t(meta.labelKey)}</span>
                     </div>
                     {isConnected && (
                         <span className={`text-[10px] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                            {models.length} model{models.length === 1 ? '' : 's'}
+                            {t('ollama.modelCount', { count: models.length })}
                             {lastFetchedLabel ? ` · ${lastFetchedLabel}` : ''}
                         </span>
                     )}
@@ -112,7 +116,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                 {/* Host input */}
                 <div className="space-y-1.5">
                     <label className={sectionLabelClass}>
-                        Server address
+                        {t('ollama.serverAddress')}
                     </label>
                     <input
                         type="text"
@@ -157,15 +161,19 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                         {/* Install a model */}
                         <div className={`space-y-2 pt-4 border-t ${isDark ? 'border-gray-800' : 'border-gray-100'}`}>
                             <label className={sectionLabelClass}>
-                                Install a{' '}
-                                <a
-                                    href="https://ollama.com/search"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="underline hover:opacity-80"
-                                >
-                                    model
-                                </a>
+                                <Trans
+                                    t={t}
+                                    i18nKey="ollama.installModel"
+                                    components={[
+                                        <a
+                                            href="https://ollama.com/search"
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="underline hover:opacity-80"
+                                            key="m"
+                                        />,
+                                    ]}
+                                />
                             </label>
 
                             {isPulling ? (
@@ -203,7 +211,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                                             className={`text-[10px] font-semibold shrink-0 transition-colors ${isDark ? 'text-red-400 hover:text-red-300' : 'text-red-500 hover:text-red-600'
                                                 }`}
                                         >
-                                            Cancel
+                                            {t('common.cancel')}
                                         </button>
                                     </div>
                                 </div>
@@ -214,7 +222,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                                         value={pullName}
                                         onChange={handlePullInputChange}
                                         onKeyDown={handlePullKeyDown}
-                                        placeholder="e.g. llama3.2 or qwen3:4b"
+                                        placeholder={t('ollama.pullPlaceholder')}
                                         spellCheck={false}
                                         autoComplete="off"
                                         className={`flex-1 min-w-0 text-xs font-mono px-3 py-2.5 rounded-lg border outline-none transition-colors ${isDark
@@ -229,7 +237,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                                         className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-teal-600 hover:bg-teal-500 text-white transition-colors disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                                     >
                                         <HiOutlineArrowDownTray className="w-3.5 h-3.5" />
-                                        Pull
+                                        {t('ollama.pull')}
                                     </button>
                                 </div>
                             )}
@@ -239,13 +247,20 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                                     }`}>
                                     <span className={`flex items-center gap-1.5 text-xs min-w-0 ${isDark ? 'text-emerald-300' : 'text-emerald-600'}`}>
                                         <HiCheckCircle className="w-4 h-4 shrink-0" />
-                                        <span className="truncate">Installed <span className="font-mono">{pullState.name}</span></span>
+                                        <span className="truncate">
+                                            <Trans
+                                                t={t}
+                                                i18nKey="ollama.installed"
+                                                values={{ name: pullState.name }}
+                                                components={[<span className="font-mono" key="n" />]}
+                                            />
+                                        </span>
                                     </span>
                                     <button
                                         type="button"
                                         onClick={clearPullState}
                                         className="opacity-60 hover:opacity-100 shrink-0"
-                                        aria-label="Dismiss"
+                                        aria-label={t('common.dismiss')}
                                     >
                                         <HiXMark className="w-3.5 h-3.5" />
                                     </button>
@@ -263,7 +278,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                                         type="button"
                                         onClick={clearPullState}
                                         className="opacity-60 hover:opacity-100 shrink-0"
-                                        aria-label="Dismiss"
+                                        aria-label={t('common.dismiss')}
                                     >
                                         <HiXMark className="w-3.5 h-3.5" />
                                     </button>
@@ -274,17 +289,17 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                         {/* Installed models */}
                         <div className="space-y-1.5">
                             <div className="flex items-center justify-between">
-                                <label className={sectionLabelClass}>Installed models</label>
+                                <label className={sectionLabelClass}>{t('ollama.installedModels')}</label>
                                 {totalInstalledBytes > 0 && (
                                     <span className={`text-[10px] ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                                        {formatSize(totalInstalledBytes)} total
+                                        {t('ollama.totalSize', { size: formatSize(totalInstalledBytes) })}
                                     </span>
                                 )}
                             </div>
 
                             {models.length === 0 ? (
                                 <p className={`text-xs leading-relaxed ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                                    No models installed yet. Use the field above to pull your first one.
+                                    {t('ollama.noModels')}
                                 </p>
                             ) : (
                                 <div className={`max-h-36 overflow-y-auto custom-scrollbar rounded-lg border divide-y ${isDark ? 'border-gray-700 divide-gray-800' : 'border-gray-200 divide-gray-100'
@@ -329,19 +344,19 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                         className={`text-xs font-medium px-2 py-2 rounded-lg transition-colors ${isDark ? 'text-red-400/90 hover:text-red-300 hover:bg-red-500/10' : 'text-red-500 hover:bg-red-50'
                             }`}
                     >
-                        Disconnect
+                        {t('common.disconnect')}
                     </button>
                 )}
                 <div className="flex-1" />
                 {isConnected && !urlChanged && (
                     <button type="button" onClick={() => fetchModels()} className={secondaryBtnClass}>
                         <HiArrowPath className="w-3.5 h-3.5" />
-                        Refresh
+                        {t('common.refresh')}
                     </button>
                 )}
                 {isConnected && !urlChanged ? (
                     <button type="button" onClick={onClose} className={primaryBtnClass}>
-                        Done
+                        {t('common.done')}
                     </button>
                 ) : (
                     <button
@@ -351,7 +366,7 @@ const OllamaPanel = ({ ollama, theme = 'dark', onClose }) => {
                         className={primaryBtnClass}
                     >
                         {isConnecting && <HiArrowPath className="w-3.5 h-3.5 animate-spin" />}
-                        {isConnecting ? 'Connecting' : isConnected ? 'Reconnect' : status === 'error' ? 'Retry' : 'Connect'}
+                        {isConnecting ? t('ollama.connecting') : isConnected ? t('common.reconnect') : status === 'error' ? t('common.retry') : t('common.connect')}
                     </button>
                 )}
             </div>

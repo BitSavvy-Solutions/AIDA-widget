@@ -1,0 +1,19 @@
+{
+    "ok": "OK",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "close": "Close",
+    "done": "Done",
+    "retry": "Retry",
+    "refresh": "Refresh",
+    "connect": "Connect",
+    "reconnect": "Reconnect",
+    "disconnect": "Disconnect",
+    "dismiss": "Dismiss",
+    "copy": "Copy",
+    "copied": "Copied",
+    "clear": "Clear",
+    "back": "Back",
+    "loading": "Loading..."
+  }

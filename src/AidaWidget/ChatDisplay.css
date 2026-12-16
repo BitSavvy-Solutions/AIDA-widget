@@ -190,7 +190,13 @@
   border-collapse: collapse;
   margin-top: 0.5rem;
   overflow-x: auto;
-  display: block;
+  display: block; 
+}
+
+.bot-message .table-scroll,
+.user-message .table-scroll {
+  overflow-x: auto;
+  margin-top: 0.5rem;
 }
 
 .bot-message th,
@@ -273,6 +279,12 @@
 [data-theme='light'] .markdown-link:hover {
   color: #2563eb;
   cursor: pointer;
+}
+
+/* ===== RTL: mirror the floating scroll buttons ===== */
+[dir='rtl'].aida-scope .absolute.right-4 {
+  right: auto;
+  left: 1rem;
 }
 
 /* ===== ChatDisplay media queries ===== */

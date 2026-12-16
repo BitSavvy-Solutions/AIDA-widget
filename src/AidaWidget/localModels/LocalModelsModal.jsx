@@ -4,6 +4,7 @@ import { HiXMark, HiOutlineCpuChip } from 'react-icons/hi2';
 import { getChromeAISupport } from '../hooks';
 import OllamaPanel, { OLLAMA_STATUS_DOT } from './OllamaPanel';
 import ChromeAIPanel from './ChromeAIPanel';
+import { useAppTranslation } from '../i18n/hooks/useAppTranslation';
 
 /**
  * Shell for the Local Models feature. Owns only the dialog chrome (header,
@@ -20,6 +21,7 @@ const LocalModelsModal = ({
     ollama,
     chromeAI,
 }) => {
+    const { t } = useAppTranslation('AIDA');
     if (!isOpen) return null;
 
     const isDark = theme === 'dark';
@@ -57,7 +59,7 @@ const LocalModelsModal = ({
             className="fixed inset-0 z-[70] flex items-center justify-center px-4"
             role="dialog"
             aria-modal="true"
-            aria-label="Local models"
+            aria-label={t('localModels.title')}
             onPointerDown={(e) => e.stopPropagation()}
         >
             <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={onClose} />
@@ -71,22 +73,22 @@ const LocalModelsModal = ({
                         <div className={`p-1.5 rounded-lg ${isDark ? 'bg-teal-500/10 text-teal-400' : 'bg-teal-50 text-teal-600'}`}>
                             <HiOutlineCpuChip className="w-4 h-4" />
                         </div>
-                        <h3 className="text-sm font-semibold">Local Models</h3>
+                        <h3 className="text-sm font-semibold">{t('localModels.title')}</h3>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         className={`p-1 rounded-lg transition-colors ${isDark ? 'hover:bg-gray-800 text-gray-400' : 'hover:bg-gray-100 text-gray-500'}`}
-                        aria-label="Close"
+                        aria-label={t('common.close')}
                     >
                         <HiXMark className="w-4 h-4" />
                     </button>
                 </div>
 
-                {/* Tab bar */}
+                {/* Tab bar — "Ollama" and "Chromium" are product names, kept untranslated */}
                 <div className={`flex gap-1 px-4 pt-2 border-b ${isDark ? 'border-gray-800' : 'border-gray-100'}`} role="tablist">
                     {renderTab('ollama', 'Ollama', ollamaDot, null)}
-                    {renderTab('chrome', 'Chromium', null, chromeSupported ? null : 'N/A')}
+                    {renderTab('chrome', 'Chromium', null, chromeSupported ? null : t('localModels.notAvailable'))}
                 </div>
 
                 {/* Panels own their body and footer */}
