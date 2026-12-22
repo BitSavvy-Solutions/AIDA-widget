@@ -282,12 +282,9 @@ textarea.auto-expand {
     display: flex;
     flex-direction: row;
     align-items: center;
+    gap: 8px;
     margin: 0;
     padding: 0;
-  }
-
-  .chat-action-buttons button:first-child {
-    margin-left: 0.9rem;
   }
 
   .chat-action-buttons button {
