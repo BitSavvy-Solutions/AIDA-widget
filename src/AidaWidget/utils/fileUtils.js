@@ -4,7 +4,7 @@ export const MAX_PDF_BYTES = 20 * 1024 * 1024;
 
 export const IMAGE_FILE_PATTERN = /\.(png|jpe?g|gif|webp|bmp|svg)$/i;
 
-export const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|ts|flv|wmv)$/i;
+export const VIDEO_FILE_PATTERN = /\.(mp4|m4v|mov|webm|mkv|avi|mpg|mpeg|3gp|flv|wmv)$/i;
 
 export const AUDIO_FILE_PATTERN = /\.(mp3|wav|m4a|aac|ogg|oga|opus|flac|wma|aif|aiff|amr|caf|webm)$/i;
 
