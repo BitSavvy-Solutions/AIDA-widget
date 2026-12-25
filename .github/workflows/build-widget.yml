@@ -50,3 +50,52 @@ jobs:
           path: build/
           if-no-files-found: error
           retention-days: 7
+
+  package:
+    name: Prepare combined widget deployment
+    needs: build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout beta configuration
+        uses: actions/checkout@v6
+        with:
+          ref: beta
+          persist-credentials: false
+
+      - name: Download beta widget
+        uses: actions/download-artifact@v8
+        with:
+          name: widget-beta
+          path: deployment
+
+      - name: Check for directory conflicts
+        run: test ! -e deployment/dev
+
+      - name: Download dev widget
+        uses: actions/download-artifact@v8
+        with:
+          name: widget-dev
+          path: deployment/dev
+
+      - name: Copy Azure configuration
+        run: cp staticwebapp.config.json deployment/
+
+      - name: Validate combined deployment
+        run: |
+          test -s deployment/aida-widget.es.js
+          test -s deployment/aida-widget.css
+          test -s deployment/aida-widget.umd.js
+          test -s deployment/dev/aida-widget.es.js
+          test -s deployment/dev/aida-widget.css
+          test -s deployment/dev/aida-widget.umd.js
+          test -s deployment/staticwebapp.config.json
+          find deployment -type f
+
+      - name: Save combined deployment package
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-combined
+          path: deployment/
+          if-no-files-found: error
+          retention-days: 7
