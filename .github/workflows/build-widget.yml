@@ -1,0 +1,52 @@
+name: Build AIDA Widget
+
+on:
+  push:
+    branches:
+      - dev
+      - beta
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        branch: [dev, beta]
+
+    steps:
+      - name: Checkout widget
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ matrix.branch }}
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build widget
+        run: npm run build
+
+      - name: Verify widget assets
+        run: |
+          ls -lah build/
+          test -s build/aida-widget.es.js
+          test -s build/aida-widget.css
+
+      - name: Save widget build
+        uses: actions/upload-artifact@v7
+        with:
+          name: widget-${{ matrix.branch }}
+          path: build/
+          if-no-files-found: error
+          retention-days: 7
